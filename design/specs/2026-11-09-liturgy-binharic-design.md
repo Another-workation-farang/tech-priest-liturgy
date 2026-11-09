@@ -3,8 +3,8 @@
 **Date:** 2026-11-09
 **Status:** Draft, awaiting approval
 **Scope:** Spec VII, step 2 of the Binharic roadmap. Step 1, `anoint`
-(Spec VI), is built on branch `claude/nuitka-binary-output-040d00` and not yet
-merged. This spec covers the `liturgy binharic` command and fixes the sound
+(Spec VI), is built on branch `claude/nuitka-binary-output-040d00` (PR #6)
+and merges to `main` before this is built. This spec covers the `liturgy binharic` command and fixes the sound
 format. A phone page that speaks and hears the same format is a later spec of
 its own.
 
@@ -432,8 +432,8 @@ each `<!-- builder: ... -->` comment as its claim is confirmed.
   *Testing*).
 
 **Order:** these edits overlap `anoint`'s (the verb count, Chapter IX), so
-this is built after `anoint` merges to `main`. If it is still unmerged when
-building starts, ask the user. *(My call.)*
+`anoint` merges to `main` first, and this is built on `main` after it.
+(Settled with the user.)
 
 ## Evidence
 
@@ -492,7 +492,7 @@ Each is marked *(My call)* above, for checking:
 9. No numpy; ggwave pinned below 0.5.
 10. `-o` writes WAV only.
 11. A litany is chanted as it is, with no compile check.
-12. Built after `anoint` merges.
+12. *(Now settled with the user: `anoint` merges to `main` first.)*
 13. `sounddevice` is required only to play aloud or listen live.
 14. The documentation is drafted in `design/specs/`, not in `docs/`, until
     the command exists and its outputs can be run.
