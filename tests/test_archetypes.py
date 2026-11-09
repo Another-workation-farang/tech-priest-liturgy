@@ -1037,6 +1037,15 @@ def test_a_coding_cookie_does_not_move_the_caret():
 
 
 @needs_mypy
+def test_a_parallel_mypy_in_the_environment_does_not_move_the_caret(monkeypatch):
+    # `MYPY_NUM_WORKERS` forces mypy's native parser back on, and its columns
+    # lose two for every extra UTF-8 byte before them: four for a `€`.
+    monkeypatch.setenv("MYPY_NUM_WORKERS", "2")
+    (f,) = check('intone("a€b" + 1)\n', "prayer.lit", oracle=mypy_oracle(MYPY))
+    assert f.col == 15
+
+
+@needs_mypy
 def test_a_litany_with_a_cookie_is_read_not_refused():
     # `chant` runs this and `augur` calls it clean; the third check must not
     # report it unreadable with a coordinate in a file the user never saw.

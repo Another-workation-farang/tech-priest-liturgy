@@ -199,13 +199,24 @@ def mypy_available(python: str | os.PathLike[str] | None = None) -> bool:
     the same question in a subprocess, which is what lets the trials run a
     real mypy from an environment the core does not have.
     """
-    exe = sys.executable if python is None else os.fspath(python)
+    return _finds(sys.executable if python is None else os.fspath(python), "mypy")
+
+
+def _finds(exe: str, module: str) -> bool:
+    """Whether interpreter `exe` can find `module`, asked as `mypy_available` asks.
+
+    A dotted `module` makes `find_spec` import its parent package, which for
+    `mypy.nativeparse` is mypy's blank `__init__`, never the checker.
+    """
     if exe == sys.executable:
         try:
-            return importlib.util.find_spec("mypy") is not None
+            return importlib.util.find_spec(module) is not None
         except (ImportError, ValueError):
             return False
-    probe = "import importlib.util as u, sys; sys.exit(0 if u.find_spec('mypy') else 1)"
+    probe = (
+        "import importlib.util as u, sys; "
+        f"sys.exit(0 if u.find_spec({module!r}) else 1)"
+    )
     try:
         done = subprocess.run(
             [exe, "-c", probe], capture_output=True, timeout=_DEFAULT_TIMEOUT
@@ -239,11 +250,26 @@ def mypy_oracle(
             raise MypyNotInstalled(
                 f"{exe} cannot run mypy; install the archetypes extra"
             )
-        argv = [exe, "-m", "mypy", *_MYPY_FLAGS, f"--cache-dir={cache_dir}", path.name]
+        # mypy's native parser (1.20, the default from 2.4) prints a column
+        # that is neither bytes nor characters: every multi-byte character
+        # before it takes its extra bytes off twice, so a caret after `é`
+        # lands two columns early and after `€` four. Nothing on the line
+        # can undo that unambiguously, so it is refused wherever it exists.
+        # The classic parser prints the UTF-8 bytes `to_finding` expects;
+        # a mypy before 1.20 has only that one, and no flag to name it.
+        # `MYPY_NUM_WORKERS` would switch the native parser back on over
+        # the flag, so the user's environment does not get to say it.
+        parser = ("--no-native-parser",) if _finds(exe, "mypy.nativeparse") else ()
+        argv = [
+            exe, "-m", "mypy", *_MYPY_FLAGS, *parser,
+            f"--cache-dir={cache_dir}", path.name,
+        ]
+        env = {k: v for k, v in os.environ.items() if k != "MYPY_NUM_WORKERS"}
         try:
             done = subprocess.run(
                 argv,
                 cwd=path.parent,
+                env=env,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
