@@ -1,7 +1,7 @@
 # Liturgy Binharic: Design
 
 **Date:** 2026-11-09
-**Status:** Draft, awaiting approval
+**Status:** Approved by the user, 2026-11-10
 **Scope:** Spec VII, step 2 of the Binharic roadmap. Step 1, `anoint`
 (Spec VI), is merged to `main` (PR #6). This spec covers the
 `liturgy binharic` command and fixes the sound format. A phone page that speaks and hears the same format is a later spec of
