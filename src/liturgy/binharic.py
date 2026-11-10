@@ -25,7 +25,13 @@ FRAME = 1024  # ggwave's frame, in samples at its internal 48 kHz
 
 
 class BinharicFault(Exception):
-    """A refusal. str(fault) is the text after `CANNOT ... BINHARIC: `."""
+    """A refusal. str(fault) is the text after `CANNOT ... BINHARIC: `.
+
+    `install` asks the verb to add the pip install line."""
+
+    def __init__(self, msg, install=False):
+        super().__init__(msg)
+        self.install = install
 
 
 class ChantCorrupted(Exception):
@@ -234,8 +240,50 @@ def write_wav(path: str, pcm: bytes, rate: int = RATE) -> None:
         w.writeframes(pcm)
 
 
+class _Sounddevice:
+    def __init__(self, sd):
+        self.sd = sd
+
+    def _name(self, kind):
+        try:
+            return self.sd.query_devices(kind=kind)["name"]
+        except self.sd.PortAudioError as err:
+            raise BinharicFault(f"no sound device: {err}")
+
+    def speaker(self) -> str:
+        return self._name("output")
+
+    def microphone(self) -> str:
+        return self._name("input")
+
+    def play(self, pieces) -> None:
+        # leaving the with block stops the stream, which waits for it to finish playing
+        with self.sd.RawOutputStream(samplerate=RATE, channels=1, dtype="int16") as stream:
+            for piece in pieces:
+                stream.write(piece)
+
+    def listen(self):
+        with self.sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=1024) as stream:
+            while True:
+                yield bytes(stream.read(1024)[0])
+
+
 def _device():
-    raise NotImplementedError("the real device is built in Task 5")
+    if not available("sounddevice"):
+        raise BinharicFault("sounddevice is not installed", install=True)
+    try:
+        import sounddevice
+    except OSError:
+        raise BinharicFault("sounddevice cannot find the PortAudio library; "
+                            "on Debian and Ubuntu: apt install libportaudio2")
+    return _Sounddevice(sounddevice)
+
+
+def _refuse_device(fault, say, refuse) -> int:
+    refuse(str(fault))
+    if fault.install:
+        say("   binharic needs it:  pip install 'liturgy[binharic]'")
+    return 1
 
 
 def _hear(path, dest, device, say, refuse) -> int:
@@ -261,9 +309,13 @@ def _hear(path, dest, device, say, refuse) -> int:
         pcm += silence(1, rate)
         blocks = (pcm[i:i + step] for i in range(0, len(pcm), step))
     else:
-        device = device or _device()
+        try:
+            device = device or _device()
+            mic = device.microphone()
+        except BinharicFault as fault:
+            return _refuse_device(fault, say, refuse)
         rate = RATE
-        say(f"++ HEARKENING ON {device.microphone()} ++")
+        say(f"++ HEARKENING ON {mic} ++")
         blocks = device.listen()
     gathering, quiet, warned = Gathering(), 0, False
     try:
@@ -328,9 +380,7 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
     if slowly and not speaking:
         return refuse("--slowly means nothing without a litany to speak")
     if not available("ggwave"):
-        refuse("ggwave is not installed")
-        say("   binharic needs it:  pip install 'liturgy[binharic]'")
-        return 1
+        return _refuse_device(BinharicFault("ggwave is not installed", install=True), say, refuse)
     if path and not os.path.isfile(path):
         return refuse(f"{path} does not exist")
     if not speaking:
@@ -356,8 +406,11 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
     except BinharicFault as fault:
         return refuse(str(fault))
     if not dest:
-        device = device or _device()
-        speaker = device.speaker()
+        try:
+            device = device or _device()
+            speaker = device.speaker()
+        except BinharicFault as fault:
+            return _refuse_device(fault, say, refuse)
     register = "spoken slowly" if slowly else "spoken"
     lead, gap = silence(LEAD), silence(GAP)
     pieces = [render(x, register) + gap for x in chunks]

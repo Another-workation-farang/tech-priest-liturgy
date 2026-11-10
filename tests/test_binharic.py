@@ -105,3 +105,56 @@ def test_write_new_removes_the_file_it_created_when_the_write_fails(tmp_path, mo
     with pytest.raises(OSError):
         b.write_new(str(tmp_path / "a.lit"), b"x")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["a.lit"] and (tmp_path / "a.lit").read_bytes() == b"mine"
+
+
+def test_a_missing_sound_device_is_refused_in_one_line(monkeypatch, tmp_path):
+    import sys, types
+    class PortAudioError(Exception): pass
+    def query_devices(kind): raise PortAudioError("Error querying device -1")
+    fake = types.SimpleNamespace(PortAudioError=PortAudioError, query_devices=query_devices)
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    monkeypatch.setattr(b, "available", lambda m: True)
+    assert run(None) == (1, "++ CANNOT HEAR BINHARIC: no sound device: Error querying device -1 ++\n")
+    (tmp_path / "hymn.lit").write_bytes(SRC)
+    assert run(str(tmp_path / "hymn.lit")) == (1, "++ CANNOT SPEAK BINHARIC: no sound device: Error querying device -1 ++\n")
+
+def test_the_real_device_streams_raw_pcm(monkeypatch):
+    import sys, types
+    log = []
+    class Stream:
+        def __init__(self, **kw): log.append(kw)
+        def __enter__(self): return self
+        def __exit__(self, *e): log.append("closed")
+        def write(self, data): log.append(("write", data))
+        def read(self, n): return memoryview(b"\1\0" * n), False
+    fake = types.SimpleNamespace(PortAudioError=Exception, RawOutputStream=Stream, RawInputStream=Stream,
+                                 query_devices=lambda kind: {"name": f"the {kind}"})
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    monkeypatch.setattr(b, "available", lambda m: True)
+    dev = b._device()
+    assert (dev.speaker(), dev.microphone()) == ("the output", "the input")
+    dev.play([b"ab", b"cd"])
+    assert log == [dict(samplerate=b.RATE, channels=1, dtype="int16"), ("write", b"ab"), ("write", b"cd"), "closed"]
+    log.clear()
+    it = dev.listen()
+    assert next(it) == b"\1\0" * 1024
+    assert log[0] == dict(samplerate=b.RATE, channels=1, dtype="int16", blocksize=1024)
+
+
+def test_without_portaudio_the_refusal_names_the_package(monkeypatch, tmp_path):
+    import builtins
+    real = builtins.__import__
+    def fake(name, *a, **k):
+        if name == "sounddevice":
+            raise OSError("PortAudio library not found")
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", fake)
+    monkeypatch.setattr(b, "available", lambda m: True)
+    code, text = run(None)
+    assert code == 1 and text == ("++ CANNOT HEAR BINHARIC: sounddevice cannot find the PortAudio library; "
+                                  "on Debian and Ubuntu: apt install libportaudio2 ++\n")
+
+def test_without_sounddevice_listening_is_refused(monkeypatch):
+    monkeypatch.setattr(b, "available", lambda m: m != "sounddevice")
+    assert run(None) == (1, "++ CANNOT HEAR BINHARIC: sounddevice is not installed ++\n"
+                            "   binharic needs it:  pip install 'liturgy[binharic]'\n")
