@@ -232,6 +232,75 @@ def _device():
     raise NotImplementedError("the real device is built in Task 5")
 
 
+def _hear(path, dest, device, say, refuse) -> int:
+    if dest:
+        if os.path.exists(dest):
+            return refuse(f"{dest} already exists")
+        parent = os.path.dirname(dest) or "."
+        if not os.path.isdir(parent):
+            return refuse(f"{parent} does not exist")
+    step = 2048  # feed small slices: one hear() call returns results grouped by register, not by time
+    if path:
+        try:
+            pcm, rate = read_recording(path)
+        except BinharicFault as fault:
+            return refuse(str(fault))
+        except OSError as err:
+            return refuse(f"{path} cannot be read: {err.strerror or err}")
+        say(f"++ HEARKENING TO {path} ++")
+        pcm += silence(1, rate)
+        blocks = (pcm[i:i + step] for i in range(0, len(pcm), step))
+    else:
+        device = device or _device()
+        rate = RATE
+        say(f"++ HEARKENING ON {device.microphone()} ++")
+        blocks = device.listen()
+    gathering, quiet, warned = Gathering(), 0, False
+    try:
+        with Ear(rate) as ear:
+            for block in blocks:
+                if not path:
+                    quiet = quiet + len(block) // 2 if not any(block) else 0
+                    if quiet >= 3 * rate and not warned:
+                        warned = True
+                        say("   the microphone hears perfect silence: is this program allowed to use it? "
+                            "(System Settings, Privacy & Security, Microphone)")
+                for register, payload in ear.hear(block):
+                    state = gathering.add(payload)
+                    if gathering.dropped:
+                        d = gathering.dropped
+                        say(f"   a different chant began; {d} burst{'s' if d != 1 else ''} gathered so far dropped")
+                    if state == "kept":
+                        say(f"   burst {payload[1] + 1} of {gathering.n} heard ({register})")
+                    if not gathering.complete:
+                        continue
+                    try:
+                        raw, source = unseal(gathering.blob())
+                    except ChantCorrupted:
+                        say("++ THE CHANT IS CORRUPTED ++")
+                        gathering = Gathering()
+                        continue
+                    display = plain_name(raw) or "heard.lit"
+                    if dest:
+                        target = dest
+                    else:
+                        target = os.path.join(os.curdir, display)
+                        if display != plain_name(raw):
+                            say("   the name it carried is not a plain .lit file name; written as heard.lit")
+                    written = write_new(target, source)
+                    if written != target:
+                        say(f"   {target} exists; written as {written}")
+                    say(f"++ {display} IS HEARD: {written} ({len(source)} bytes) ++")
+                    return 0
+    except KeyboardInterrupt:
+        pass
+    if not gathering.parts:
+        say("++ THE CHANT IS INCOMPLETE: nothing was heard ++")
+    for i in gathering.missing():
+        say(f"++ THE CHANT IS INCOMPLETE: burst {i + 1} of {gathering.n} was never heard ++")
+    return 1
+
+
 def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
     out = out or sys.stdout
     speaking = bool(path) and path.endswith(".lit")
@@ -252,7 +321,7 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
     if path and not os.path.isfile(path):
         return refuse(f"{path} does not exist")
     if not speaking:
-        raise NotImplementedError("hearing is built in Task 4")
+        return _hear(path, dest, device, say, refuse)
     if dest:
         if os.path.splitext(dest)[1].lower() != ".wav":
             return refuse("-o must name a .wav file")

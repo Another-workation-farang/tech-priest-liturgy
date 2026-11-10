@@ -120,3 +120,102 @@ def test_an_existing_wav_is_replaced(hymn, tmp_path):
     with wave.open(str(dest)) as w:
         assert w.getframerate() == 48_000
     assert [p.name for p in tmp_path.iterdir() if p.suffix == ".tmp"] == []
+
+
+def spoken_wav(hymn, tmp_path, slowly=False, name="spoken.wav"):
+    assert run(str(hymn), str(tmp_path / name), slowly=slowly)[0] == 0
+    return tmp_path / name
+
+def pcm_of(wav_path):
+    return b.read_recording(str(wav_path))[0]
+
+@pytest.mark.parametrize("slowly", [False, True])
+def test_a_recording_is_heard_byte_for_byte_and_not_run(hymn, tmp_path, monkeypatch, slowly):
+    hymn.write_bytes(b"\xef\xbb\xbf" + SRC.replace(b"\n", b"\r\n"))  # BOM and CRLF survive untouched
+    wav = spoken_wav(hymn, tmp_path, slowly)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    code, text = run(str(wav))
+    assert code == 0 and (there / "hymn.lit").read_bytes() == hymn.read_bytes()
+    assert text.splitlines()[0] == f"++ HEARKENING TO {wav} ++"
+    where = os.path.join(os.curdir, "hymn.lit")
+    assert text.splitlines()[-1] == f"++ hymn.lit IS HEARD: {where} ({len(hymn.read_bytes())} bytes) ++"
+    assert sorted(p.name for p in there.iterdir()) == ["hymn.lit"]
+
+def test_a_recording_that_stops_at_the_last_burst_is_still_heard(hymn, tmp_path, monkeypatch):
+    wav = spoken_wav(hymn, tmp_path)
+    pcm = pcm_of(wav)[: -2 * round(b.GAP * b.RATE)]  # the trailing gap cut off
+    b.write_wav(str(tmp_path / "cut.wav"), pcm)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    assert run(str(tmp_path / "cut.wav"))[0] == 0 and (there / "hymn.lit").read_bytes() == SRC
+
+@pytest.mark.skipif(os.name == "nt", reason="a file name cannot hold ':' on Windows")
+def test_a_name_that_is_not_plain_becomes_heard_lit(tmp_path, monkeypatch):
+    odd = tmp_path / "c:hymn.lit"
+    odd.write_bytes(SRC)
+    wav = spoken_wav(odd, tmp_path)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    code, text = run(str(wav))
+    assert code == 0 and (there / "heard.lit").read_bytes() == SRC
+    assert "   the name it carried is not a plain .lit file name; written as heard.lit" in text.splitlines()
+
+def test_an_existing_name_goes_to_the_next_in_the_series(hymn, tmp_path, monkeypatch):
+    wav = spoken_wav(hymn, tmp_path)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    (there / "hymn.lit").write_bytes(b"mine")
+    code, text = run(str(wav))
+    assert code == 0 and (there / "hymn.lit").read_bytes() == b"mine" and (there / "hymn-2.lit").read_bytes() == SRC
+    first, second = os.path.join(os.curdir, "hymn.lit"), os.path.join(os.curdir, "hymn-2.lit")
+    assert f"   {first} exists; written as {second}" in text.splitlines()
+
+def test_out_that_exists_is_refused_before_hearing(hymn, tmp_path):
+    wav = spoken_wav(hymn, tmp_path)
+    assert run(str(wav), str(hymn)) == (1, f"++ CANNOT HEAR BINHARIC: {hymn} already exists ++\n")
+
+def test_a_short_recording_names_what_is_missing(hymn, tmp_path):
+    wav = spoken_wav(hymn, tmp_path)
+    pcm = pcm_of(wav); b.write_wav(str(tmp_path / "half.wav"), pcm[: len(pcm) // 2])
+    code, text = run(str(tmp_path / "half.wav"))
+    assert code == 1 and "++ THE CHANT IS INCOMPLETE: burst " in text and " was never heard ++" in text
+
+def test_a_damaged_or_mixed_chant_is_corrupt_and_a_clean_copy_still_completes(tmp_path, monkeypatch):
+    good = b.bursts("hymn.lit", SRC)
+    bad = good[1][:3] + bytes(x ^ 0xFF for x in good[1][3:])  # right header, foreign chunk
+    pieces = [good[0], bad, *good[2:], *good]
+    pcm = b.silence(b.LEAD) + b"".join(b.render(x, "spoken") + b.silence(b.GAP) for x in pieces)
+    b.write_wav(str(tmp_path / "mixed.wav"), pcm)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    code, text = run(str(tmp_path / "mixed.wav"))
+    assert code == 0 and "++ THE CHANT IS CORRUPTED ++" in text.splitlines()
+    assert sorted(p.name for p in there.iterdir()) == ["hymn.lit"] and (there / "hymn.lit").read_bytes() == SRC
+
+def test_listening_live_and_the_file_appearing_meanwhile(hymn, tmp_path, monkeypatch):
+    pcm = pcm_of(spoken_wav(hymn, tmp_path))
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    def blocks():
+        half = len(pcm) // 2 // 2048 * 2048
+        yield pcm[:half]
+        (there / "hymn.lit").write_bytes(b"made meanwhile")
+        yield pcm[half:] + b.silence(1)
+    dev = FakeDevice(); dev.listen = blocks
+    code, text = run(None, device=dev)
+    assert code == 0 and text.splitlines()[0] == "++ HEARKENING ON Fake Microphone ++"
+    assert (there / "hymn.lit").read_bytes() == b"made meanwhile"
+    assert (there / "hymn-2.lit").read_bytes() == SRC
+
+def test_silence_warns_once_and_ctrl_c_reports_nothing_heard():
+    def blocks():
+        for _ in range(5):
+            yield b.silence(1)
+        raise KeyboardInterrupt
+    dev = FakeDevice(); dev.listen = blocks
+    code, text = run(None, device=dev)
+    assert code == 1 and text.count("the microphone hears perfect silence") == 1
+    assert text.splitlines()[-1] == "++ THE CHANT IS INCOMPLETE: nothing was heard ++"
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_a_voice_memo_at_64_kbps_is_heard(hymn, tmp_path, monkeypatch):
+    wav = spoken_wav(hymn, tmp_path)
+    memo = tmp_path / "memo.m4a"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(wav), "-c:a", "aac", "-b:a", "64k", str(memo)], check=True)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    assert run(str(memo))[0] == 0 and (there / "hymn.lit").read_bytes() == SRC
