@@ -3,9 +3,8 @@
 **Date:** 2026-11-09
 **Status:** Draft, awaiting approval
 **Scope:** Spec VII, step 2 of the Binharic roadmap. Step 1, `anoint`
-(Spec VI), is built on branch `claude/nuitka-binary-output-040d00` (PR #6)
-and merges to `main` before this is built. This spec covers the `liturgy binharic` command and fixes the sound
-format. A phone page that speaks and hears the same format is a later spec of
+(Spec VI), is merged to `main` (PR #6). This spec covers the
+`liturgy binharic` command and fixes the sound format. A phone page that speaks and hears the same format is a later spec of
 its own.
 
 ## Purpose
@@ -202,8 +201,9 @@ Why these two, from the tests (see *Evidence*):
   13.5 kHz (−18 dB at 15 kHz, −48 dB at 18 to 19 kHz). 3x needs tones up to
   19 kHz, and it failed from the phone. 2x stays under 12.75 kHz. A chant has
   to come out of the weakest speaker that might speak it. *(My call, made
-  after the user ended testing; not yet tested from a phone speaker, see
-  *Testing*.)*
+  after the user ended testing. 2x from a phone speaker is not tested, and
+  the user chose not to wait for it: this is a gimmick, and working speakers
+  are assumed.)*
 - **Speaking slowly means longer tones, not the same tones played slower.**
   In simulated rooms, heavy echo broke every chant whose tones were 64 ms or
   shorter, whatever its speed. Only ggwave's 128 ms tones survived every room,
@@ -333,8 +333,9 @@ for the test suite on `main`; the automated tests (below) run wherever
 
 - A litany spoken by one device is written out byte for byte by another in
   the same room, laptop to laptop, and laptop to phone recording.
-- Phone to laptop works with a WAV made by `-o` and played from the phone's
-  own speaker.
+- Phone to laptop is expected to work with a WAV made by `-o` and played
+  from the phone's own speaker. Working speakers are assumed; it is not a
+  gate.
 - The format is exact enough for a phone page to be built against it later
   without changing it.
 - Speaking and speaking slowly, both heard without being told which.
@@ -394,11 +395,7 @@ come from these runs:
 1. Laptop speaks, a second device listens: either a second laptop running
    `liturgy binharic`, or a phone voice memo decoded with
    `liturgy binharic memo.m4a`. Both registers.
-2. A phone plays a WAV made with `-o`, and the laptop listens. Both
-   registers. **This is the untested case behind the 2x choice.** If the
-   spoken register fails from a phone speaker, stop and bring it back to the
-   user rather than changing the format.
-3. A litany spoken fast with a burst masked (say, a hand over the speaker),
+2. A litany spoken fast with a burst masked (say, a hand over the speaker),
    then spoken slowly, completes.
 
 ## Documentation
@@ -432,8 +429,8 @@ each `<!-- builder: ... -->` comment as its claim is confirmed.
   *Testing*).
 
 **Order:** these edits overlap `anoint`'s (the verb count, Chapter IX), so
-`anoint` merges to `main` first, and this is built on `main` after it.
-(Settled with the user.)
+this is built on `main`, after `anoint`, which is merged (PR #6). (Settled
+with the user.)
 
 ## Evidence
 
@@ -492,7 +489,8 @@ Each is marked *(My call)* above, for checking:
 9. No numpy; ggwave pinned below 0.5.
 10. `-o` writes WAV only.
 11. A litany is chanted as it is, with no compile check.
-12. *(Now settled with the user: `anoint` merges to `main` first.)*
+12. *(Now settled with the user: built on `main` after `anoint`, which is
+    merged.)*
 13. `sounddevice` is required only to play aloud or listen live.
 14. The documentation is drafted in `design/specs/`, not in `docs/`, until
     the command exists and its outputs can be run.

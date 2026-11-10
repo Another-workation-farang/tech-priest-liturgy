@@ -16,10 +16,12 @@ before it ships.
   `<!-- builder: ... -->` comment above it. Replace each sketch with the real
   run, from real air (the spec's *Testing*, by hand), then remove the comment.
   None of these comments ships.
-- Some sentences state a result that is not yet tested. These also carry a
-  `<!-- builder: ... -->` comment. The most important is the 2x run from a
-  phone speaker. If that run fails, stop and bring it back to the user, as the
-  spec says. Do not ship the sentence.
+- Some sentences wait on a real value, such as the exact warning text. These
+  also carry a `<!-- builder: ... -->` comment.
+- The spoken register is not tested from a phone speaker, and that is not a
+  gate: working speakers are assumed (the user's call). The text says only
+  what was measured, and *When the chant is not heard* covers a speaker that
+  falls short.
 - `docs/liber-liturgiae.html` renders the LIBER text below and has no text of
   its own. Render it per `docs/STYLE-COGITATOR.md`.
 - Before you finish, grep the five surfaces for every count of verbs
@@ -249,7 +251,6 @@ Plainly, these are the causes found in testing, and what to do about each:
   why the spoken register is twice the speed and no more. If a phone, or any
   small speaker, speaks and nothing is heard, speak slowly: the slow
   register's tones stop at 6,375 Hz.
-  <!-- builder: the 2x run from a phone speaker is not yet done. State its result here. If it failed, stop: the spec says to bring it back to the user. -->
 - **Echo.** In a hard, bare room, each tone rings on into the next. In
   simulated rooms with heavy echo, the spoken register's 32 ms tones failed
   more often than not, and the slow register's 128 ms tones never failed. In an echoing room, speak
@@ -431,7 +432,7 @@ the first two is `--slowly`:
 
 - **A small speaker.** One phone's speaker fell away above about 13.5 kHz
   (48 dB down at 18 kHz). The spoken register reaches 12.75 kHz; the slow one stops at
-  6,375 Hz. <!-- builder: state the result of the 2x run from a phone speaker -->
+  6,375 Hz.
 - **Echo.** In a bare, hard room the spoken register's 32 ms tones smear;
   the slow register's 128 ms tones survived every simulated room.
 - **The wrong output.** The command names the device it speaks through; if
