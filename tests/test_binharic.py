@@ -91,3 +91,17 @@ def test_an_unreadable_litany_is_refused(tmp_path, monkeypatch):
     p.chmod(0)
     code, text = run(str(p))
     assert code == 1 and text == f"++ CANNOT SPEAK BINHARIC: {p} cannot be read: Permission denied ++\n"
+
+
+def test_write_new_removes_the_file_it_created_when_the_write_fails(tmp_path, monkeypatch):
+    class Failing:
+        def __init__(self, f): self.f = f
+        def __enter__(self): return self
+        def __exit__(self, *e): self.f.close()
+        def write(self, data): raise OSError(28, "No space left on device")
+    real = open
+    monkeypatch.setattr("builtins.open", lambda p, m="r", *a, **k: Failing(real(p, m, *a, **k)) if m == "xb" else real(p, m, *a, **k))
+    (tmp_path / "a.lit").write_bytes(b"mine")
+    with pytest.raises(OSError):
+        b.write_new(str(tmp_path / "a.lit"), b"x")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["a.lit"] and (tmp_path / "a.lit").read_bytes() == b"mine"

@@ -219,3 +219,23 @@ def test_a_voice_memo_at_64_kbps_is_heard(hymn, tmp_path, monkeypatch):
     subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(wav), "-c:a", "aac", "-b:a", "64k", str(memo)], check=True)
     there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
     assert run(str(memo))[0] == 0 and (there / "hymn.lit").read_bytes() == SRC
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="needs POSIX permissions and a non-root user")
+def test_hearing_into_an_unwritable_directory_is_refused_before_anything(hymn, tmp_path):
+    wav = spoken_wav(hymn, tmp_path)
+    ro = tmp_path / "ro"; ro.mkdir(); ro.chmod(0o500)
+    try:
+        assert run(str(wav), str(ro / "x.lit")) == (1, f"++ CANNOT HEAR BINHARIC: {ro} cannot be written ++\n")
+    finally:
+        ro.chmod(0o700)
+
+def test_a_heard_litany_that_cannot_be_written_is_refused(hymn, tmp_path, monkeypatch):
+    wav = spoken_wav(hymn, tmp_path)
+    there = tmp_path / "there"; there.mkdir(); monkeypatch.chdir(there)
+    def boom(path, source): raise OSError(28, "No space left on device")
+    monkeypatch.setattr(b, "write_new", boom)
+    code, text = run(str(wav))
+    target = os.path.join(os.curdir, "hymn.lit")
+    assert code == 1 and text.splitlines()[-1] == f"++ CANNOT HEAR BINHARIC: {target} cannot be written: No space left on device ++"

@@ -109,12 +109,18 @@ def write_new(path: str, source: bytes) -> str:
     target, k = path, 1
     while True:
         try:
-            with open(target, "xb") as f:
-                f.write(source)
-            return target
+            f = open(target, "xb")
         except FileExistsError:
             k += 1
             target = f"{stem}-{k}{ext}"
+            continue
+        try:
+            with f:
+                f.write(source)
+        except BaseException:
+            os.remove(target)  # only a file this call created; never leave half a litany
+            raise
+        return target
 
 
 def available(module: str) -> bool:
@@ -239,6 +245,10 @@ def _hear(path, dest, device, say, refuse) -> int:
         parent = os.path.dirname(dest) or "."
         if not os.path.isdir(parent):
             return refuse(f"{parent} does not exist")
+    else:
+        parent = os.curdir
+    if not os.access(parent, os.W_OK):
+        return refuse(f"{parent} cannot be written")
     step = 2048  # feed small slices: one hear() call returns results grouped by register, not by time
     if path:
         try:
@@ -287,7 +297,10 @@ def _hear(path, dest, device, say, refuse) -> int:
                         target = os.path.join(os.curdir, display)
                         if display != plain_name(raw):
                             say("   the name it carried is not a plain .lit file name; written as heard.lit")
-                    written = write_new(target, source)
+                    try:
+                        written = write_new(target, source)
+                    except OSError as err:
+                        return refuse(f"{target} cannot be written: {err.strerror or err}")
                     if written != target:
                         say(f"   {target} exists; written as {written}")
                     say(f"++ {display} IS HEARD: {written} ({len(source)} bytes) ++")
