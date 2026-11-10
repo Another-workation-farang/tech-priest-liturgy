@@ -66,3 +66,45 @@ def test_hearing_in_uneven_chunks_across_calls(register, rate, chunk):
         for i in range(0, len(pcm), chunk):
             heard += ear.hear(pcm[i:i + chunk])
     assert heard == [(register, x) for x in out]
+
+
+import io
+
+class FakeDevice:
+    def __init__(self, heard=()):
+        self.played, self.heard = [], list(heard)
+    def speaker(self): return "Fake Speakers"
+    def microphone(self): return "Fake Microphone"
+    def play(self, pieces): self.played.extend(pieces)
+    def listen(self): yield from self.heard
+
+@pytest.fixture
+def hymn(tmp_path):
+    p = tmp_path / "hymn.lit"
+    p.write_bytes(SRC)
+    return p
+
+def run(*args, **kw):
+    buf = io.StringIO()
+    return b.binharic(*args, out=buf, **kw), buf.getvalue()
+
+def test_speaking_plays_the_lead_and_every_burst(hymn):
+    dev = FakeDevice()
+    code, text = run(str(hymn), device=dev)
+    n = len(b.bursts("hymn.lit", SRC))
+    lines = text.splitlines()
+    assert code == 0 and len(dev.played) == 1 + n
+    assert lines[0] == "++ SPEAKING hymn.lit IN BINHARIC ++"
+    assert lines[1].endswith(" s, through Fake Speakers") and f" in {n} bursts, about " in lines[1]
+    assert lines[2].startswith(f"   burst 1 of {n}  10110001 00000000 ")
+    assert lines[-1] == "++ hymn.lit IS SPOKEN ++"
+
+def test_speaking_into_a_wav_needs_no_device(hymn, tmp_path):
+    code, text = run(str(hymn), str(tmp_path / "hymn.wav"), slowly=True)
+    assert code == 0 and text.splitlines()[0] == "++ SPEAKING hymn.lit SLOWLY IN BINHARIC ++"
+    assert text.splitlines()[-1] == f"++ hymn.lit IS SPOKEN INTO {tmp_path / 'hymn.wav'} ++"
+    with wave.open(str(tmp_path / "hymn.wav")) as w:
+        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, 48_000)
+
+def test_out_must_be_a_wav(hymn, tmp_path):
+    assert run(str(hymn), str(tmp_path / "hymn.mp3")) == (1, "++ CANNOT SPEAK BINHARIC: -o must name a .wav file ++\n")

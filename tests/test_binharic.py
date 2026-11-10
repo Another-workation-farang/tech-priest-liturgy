@@ -60,3 +60,24 @@ def test_write_new_never_overwrites(tmp_path):
     assert b.write_new(p, b"two") == str(tmp_path / "hymn-2.lit")
     assert b.write_new(p, b"three") == str(tmp_path / "hymn-3.lit")
     assert (tmp_path / "hymn.lit").read_bytes() == b"one"
+
+
+import io
+
+def run(*args, **kw):
+    buf = io.StringIO()
+    return b.binharic(*args, out=buf, **kw), buf.getvalue()
+
+def test_slowly_without_a_litany_is_refused():
+    assert run(None, slowly=True) == (1, "++ CANNOT HEAR BINHARIC: --slowly means nothing without a litany to speak ++\n")
+
+def test_without_ggwave_the_verb_refuses(monkeypatch, tmp_path):
+    monkeypatch.setattr(b, "available", lambda m: m != "ggwave")
+    (tmp_path / "hymn.lit").write_bytes(SRC)
+    assert run(str(tmp_path / "hymn.lit")) == (1, "++ CANNOT SPEAK BINHARIC: ggwave is not installed ++\n"
+                                                  "   binharic needs it:  pip install 'liturgy[binharic]'\n")
+
+def test_a_missing_litany_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "available", lambda m: True)
+    code, text = run(str(tmp_path / "gone.lit"))
+    assert code == 1 and text == f"++ CANNOT SPEAK BINHARIC: {tmp_path / 'gone.lit'} does not exist ++\n"

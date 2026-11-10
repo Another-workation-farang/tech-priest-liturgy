@@ -6,6 +6,7 @@ import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 import unicodedata
 import wave
 import zlib
@@ -225,3 +226,69 @@ def write_wav(path: str, pcm: bytes, rate: int = RATE) -> None:
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm)
+
+
+def _device():
+    raise NotImplementedError("the real device is built in Task 5")
+
+
+def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
+    out = out or sys.stdout
+    speaking = bool(path) and path.endswith(".lit")
+
+    def say(line):
+        print(line, file=out, flush=True)
+
+    def refuse(msg):
+        say(f"++ CANNOT {'SPEAK' if speaking else 'HEAR'} BINHARIC: {msg} ++")
+        return 1
+
+    if slowly and not speaking:
+        return refuse("--slowly means nothing without a litany to speak")
+    if not available("ggwave"):
+        refuse("ggwave is not installed")
+        say("   binharic needs it:  pip install 'liturgy[binharic]'")
+        return 1
+    if path and not os.path.isfile(path):
+        return refuse(f"{path} does not exist")
+    if not speaking:
+        raise NotImplementedError("hearing is built in Task 4")
+    if dest:
+        if os.path.splitext(dest)[1].lower() != ".wav":
+            return refuse("-o must name a .wav file")
+        parent = os.path.dirname(dest) or "."
+        if not os.path.isdir(parent):
+            return refuse(f"{parent} does not exist")
+    name = os.path.basename(path)
+    with open(path, "rb") as f:
+        source = f.read()
+    try:
+        chunks = bursts(name, source)
+    except BinharicFault as fault:
+        return refuse(str(fault))
+    if not dest:
+        device = device or _device()
+        speaker = device.speaker()
+    register = "spoken slowly" if slowly else "spoken"
+    lead, gap = silence(LEAD), silence(GAP)
+    pieces = [render(x, register) + gap for x in chunks]
+    seconds = (len(lead) + sum(map(len, pieces))) / 2 / RATE
+    n = len(chunks)
+    say(f"++ SPEAKING {name}{' SLOWLY' if slowly else ''} IN BINHARIC ++")
+    blob = sum(len(x) - 3 for x in chunks)
+    say(f"   {blob} bytes in {n} burst{'s' if n != 1 else ''}, about {round(seconds)} s, "
+        + (f"into {dest}" if dest else f"through {speaker}"))
+
+    def chant():
+        yield lead
+        for i, (x, piece) in enumerate(zip(chunks, pieces)):
+            say(f"   burst {i + 1} of {n}  {bits(x)}")
+            yield piece
+
+    if dest:
+        write_wav(dest, b"".join(chant()))
+        say(f"++ {name} IS SPOKEN INTO {dest} ++")
+    else:
+        device.play(chant())
+        say(f"++ {name} IS SPOKEN ++")
+    return 0
