@@ -501,6 +501,7 @@ Each is marked *(My call)* above, for checking:
 - Silence lengths, volume, and how exact-zero input is detected.
 - How the verb is split into functions inside `binharic.py`.
 - How a non-WAV recording is piped through `ffmpeg`, and how WAVs at other
-  rates or with more channels are read (ggwave resamples any input rate it
-  is given).
+  rates or with more channels are read (ggwave takes input rates from
+  1,000 to 96,000 Hz, so a WAV outside 2,000 to 96,000 Hz is read through
+  ffmpeg).
 - Whether `--slowly` without a file is refused by argparse or by the verb.

@@ -1,4 +1,4 @@
-import array, os, pathlib, shutil, subprocess, wave
+import array, os, pathlib, shutil, subprocess, sys, wave
 import pytest
 ggwave = pytest.importorskip("ggwave")
 from liturgy import binharic as b
@@ -167,11 +167,13 @@ def test_an_existing_name_goes_to_the_next_in_the_series(hymn, tmp_path, monkeyp
     first, second = os.path.join(os.curdir, "hymn.lit"), os.path.join(os.curdir, "hymn-2.lit")
     assert f"   {first} exists; written as {second}" in text.splitlines()
 
-def test_out_that_exists_is_refused_before_hearing(hymn, tmp_path):
+def test_out_that_exists_is_refused_before_hearing(hymn, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     wav = spoken_wav(hymn, tmp_path)
     assert run(str(wav), str(hymn)) == (1, f"++ CANNOT HEAR BINHARIC: {hymn} already exists ++\n")
 
-def test_a_short_recording_names_what_is_missing(hymn, tmp_path):
+def test_a_short_recording_names_what_is_missing(hymn, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     wav = spoken_wav(hymn, tmp_path)
     pcm = pcm_of(wav); b.write_wav(str(tmp_path / "half.wav"), pcm[: len(pcm) // 2])
     code, text = run(str(tmp_path / "half.wav"))
@@ -202,7 +204,9 @@ def test_listening_live_and_the_file_appearing_meanwhile(hymn, tmp_path, monkeyp
     assert (there / "hymn.lit").read_bytes() == b"made meanwhile"
     assert (there / "hymn-2.lit").read_bytes() == SRC
 
-def test_silence_warns_once_and_ctrl_c_reports_nothing_heard():
+def test_silence_warns_once_and_ctrl_c_reports_nothing_heard(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "platform", "darwin")
     def blocks():
         for _ in range(5):
             yield b.silence(1)
@@ -210,6 +214,7 @@ def test_silence_warns_once_and_ctrl_c_reports_nothing_heard():
     dev = FakeDevice(); dev.listen = blocks
     code, text = run(None, device=dev)
     assert code == 1 and text.count("the microphone hears perfect silence") == 1
+    assert "(System Settings, Privacy & Security, Microphone)" in text
     assert text.splitlines()[-1] == "++ THE CHANT IS INCOMPLETE: nothing was heard ++"
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
@@ -239,3 +244,84 @@ def test_a_heard_litany_that_cannot_be_written_is_refused(hymn, tmp_path, monkey
     code, text = run(str(wav))
     target = os.path.join(os.curdir, "hymn.lit")
     assert code == 1 and text.splitlines()[-1] == f"++ CANNOT HEAR BINHARIC: {target} cannot be written: No space left on device ++"
+
+
+def _failing_sounddevice(monkeypatch, *, out=None, read=None):
+    import sys, types
+    class PortAudioError(Exception): pass
+    class Out:
+        def __init__(self, **kw):
+            if out: raise PortAudioError(out)
+    class In:
+        def __init__(self, **kw): pass
+        def __enter__(self): return self
+        def __exit__(self, *e): pass
+        def read(self, n): raise PortAudioError(read)
+    fake = types.SimpleNamespace(PortAudioError=PortAudioError, RawOutputStream=Out, RawInputStream=In,
+                                 query_devices=lambda kind: {"name": "fake"})
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    monkeypatch.setattr(b, "available", lambda m: True)
+
+def test_a_stream_that_will_not_open_is_refused_when_speaking(monkeypatch, tmp_path):
+    _failing_sounddevice(monkeypatch, out="Invalid sample rate")
+    (tmp_path / "hymn.lit").write_bytes(SRC)
+    code, text = run(str(tmp_path / "hymn.lit"))
+    assert code == 1 and text.endswith("++ CANNOT SPEAK BINHARIC: the sound device failed: Invalid sample rate ++\n")
+
+def test_a_read_that_fails_is_refused_when_hearing_live(monkeypatch):
+    _failing_sounddevice(monkeypatch, read="Input overflowed")
+    code, text = run(None)
+    assert code == 1 and text.endswith("++ CANNOT HEAR BINHARIC: the sound device failed: Input overflowed ++\n")
+
+
+def test_the_silence_hint_names_macos_settings_only_on_macos(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    def blocks():
+        for _ in range(5):
+            yield b.silence(1)
+        raise KeyboardInterrupt
+    dev = FakeDevice(); dev.listen = blocks
+    _, text = run(None, device=dev)
+    assert "is this program allowed to use it?\n" in text and "System Settings" not in text
+
+
+def test_ctrl_c_while_speaking_breaks_the_chant_off(hymn):
+    class Dev(FakeDevice):
+        def play(self, pieces):
+            next(iter(pieces))
+            raise KeyboardInterrupt
+    code, text = run(str(hymn), device=Dev())
+    assert code == 1 and text.splitlines()[-1] == "++ THE CHANT WAS BROKEN OFF ++"
+
+def test_ctrl_c_while_writing_a_wav_leaves_dest_untouched(hymn, tmp_path, monkeypatch):
+    dest = tmp_path / "hymn.wav"
+    dest.write_bytes(b"old")
+    def boom(path, pcm, rate=b.RATE):
+        open(path, "wb").write(b"half")
+        raise KeyboardInterrupt
+    monkeypatch.setattr(b, "write_wav", boom)
+    code, text = run(str(hymn), str(dest))
+    assert code == 1 and text.splitlines()[-1] == "++ THE CHANT WAS BROKEN OFF ++"
+    assert [p.name for p in tmp_path.iterdir() if p.name != "hymn.lit"] == ["hymn.wav"] and dest.read_bytes() == b"old"
+
+
+def _wav_at(path, rate):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate or 1); w.writeframes(b.silence(0.1, 48_000))
+    if rate == 0:  # the wave module will not write rate 0; patch the header by hand
+        raw = bytearray(path.read_bytes()); raw[24:28] = bytes(4)  # sample-rate field; path.write_bytes(bytes(raw))
+
+@pytest.mark.parametrize("rate", [192_000, 0, 1_999, 96_001])
+def test_a_wav_ggwave_cannot_take_is_refused_without_ffmpeg(tmp_path, monkeypatch, rate):
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    _wav_at(tmp_path / "odd.wav", rate)
+    with pytest.raises(b.BinharicFault, match="ffmpeg is not installed to read it"):
+        b.read_recording(str(tmp_path / "odd.wav"))
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_a_192k_wav_is_resampled_by_ffmpeg_and_does_not_crash(tmp_path):
+    _wav_at(tmp_path / "hi.wav", 192_000)
+    pcm, rate = b.read_recording(str(tmp_path / "hi.wav"))
+    assert rate == 48_000 and pcm
+    with b.Ear(rate) as ear:
+        ear.hear(pcm)

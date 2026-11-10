@@ -1,13 +1,9 @@
-"""The burst format for `liturgy binharic`: a litany as numbered tone bursts.
-
-A leaf. It imports nothing from Liturgy.
-"""
+"""`liturgy binharic`: speak a litany as tone bursts, or hear one back, through ggwave. A leaf; imports nothing from Liturgy."""
 import importlib.util
 import os
 import shutil
 import subprocess
 import sys
-import unicodedata
 import wave
 import zlib
 from array import array
@@ -39,7 +35,7 @@ class ChantCorrupted(Exception):
 
 
 def bursts(name: str, source: bytes) -> list[bytes]:
-    blob = zlib.compress(name.encode() + b"\0" + source, 9)
+    blob = zlib.compress(os.fsencode(name) + b"\0" + source, 9)
     parts = [blob[i:i + CHUNK] for i in range(0, len(blob), CHUNK)]
     n = len(parts)
     if n > MAX_BURSTS:
@@ -105,7 +101,7 @@ def plain_name(raw: bytes) -> str | None:
         return None
     if not name.endswith(".lit") or name.startswith("."):
         return None
-    if any(c in "/\\:" or unicodedata.category(c) == "Cc" for c in name):
+    if any(c in "/\\:" or not c.isprintable() for c in name):
         return None
     return name
 
@@ -214,7 +210,8 @@ class Ear:
 def read_recording(path: str) -> tuple[bytes, int]:
     try:
         with wave.open(path, "rb") as w:
-            if w.getsampwidth() == 2:
+            # ggwave takes input rates of 1,000 to 96,000 Hz (and half the rate when spoken slowly)
+            if w.getsampwidth() == 2 and 2_000 <= w.getframerate() <= 96_000:
                 frames = array("h", w.readframes(w.getnframes()))
                 # shortcut: assumes a little-endian host, which every supported platform is
                 return frames[::w.getnchannels()].tobytes(), w.getframerate()
@@ -331,8 +328,8 @@ def _hear(path, dest, device, say, refuse) -> int:
                     quiet = quiet + len(block) // 2 if not any(block) else 0
                     if quiet >= 3 * rate and not warned:
                         warned = True
-                        say("   the microphone hears perfect silence: is this program allowed to use it? "
-                            "(System Settings, Privacy & Security, Microphone)")
+                        hint = " (System Settings, Privacy & Security, Microphone)" if sys.platform == "darwin" else ""
+                        say(f"   the microphone hears perfect silence: is this program allowed to use it?{hint}")
                 for register, payload in ear.hear(block):
                     state = gathering.add(payload)
                     if gathering.dropped:
@@ -441,11 +438,14 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
         try:
             write_wav(tmp, pcm)
             os.replace(tmp, dest)
-        except OSError as err:
+        except (OSError, KeyboardInterrupt) as err:
             try:
                 os.remove(tmp)
             except OSError:
                 pass
+            if isinstance(err, KeyboardInterrupt):
+                say("++ THE CHANT WAS BROKEN OFF ++")
+                return 1
             return refuse(f"{dest} cannot be written: {err.strerror or err}")
         say(f"++ {name} IS SPOKEN INTO {dest} ++")
     else:
@@ -453,5 +453,8 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
             device.play(chant())
         except BinharicFault as fault:
             return refuse(str(fault))
+        except KeyboardInterrupt:
+            say("++ THE CHANT WAS BROKEN OFF ++")
+            return 1
         say(f"++ {name} IS SPOKEN ++")
     return 0

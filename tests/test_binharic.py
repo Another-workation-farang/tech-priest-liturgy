@@ -16,6 +16,10 @@ def test_too_long_for_255_bursts_says_how_many():
     with pytest.raises(b.BinharicFault, match=r"^big\.lit needs 256 bursts; a chant holds at most 255$"):
         b.bursts("big.lit", noise)
 
+def test_a_name_that_is_not_utf8_is_sealed_as_its_raw_bytes():
+    out = b.bursts("caf\udce9.lit", b"x")
+    assert b.unseal(b"".join(x[3:] for x in out)) == (b"caf\xe9.lit", b"x")
+
 def test_bits_shows_five_bytes():
     assert b.bits(bytes([0xB1, 0, 3, 0x78, 0xDA, 1])) == "10110001 00000000 00000011 01111000 11011010 ..."
     assert b.bits(bytes([1, 2])) == "00000001 00000010"
@@ -47,7 +51,8 @@ def test_corruption_is_refused():
 
 @pytest.mark.parametrize("raw", [b"../x.lit", b"a/b.lit", b"a\\b.lit", b"/etc/x.lit", b".hidden.lit",
                                  b"x.py", b"c:x.lit", b"\x1b[2Jx.lit", b"", b"\xff.lit", b"x" * 252 + b".lit",
-                                 "\u009bx.lit".encode()])
+                                 "\u009bx.lit".encode(), "x\u202egnp.lit".encode(), "\u200bx.lit".encode(),
+                                 "x\u2028.lit".encode(), b"\x00x.lit", b"\x7fx.lit", "\x9fx.lit".encode()])
 def test_names_that_are_not_plain(raw):
     assert b.plain_name(raw) is None
 
@@ -158,31 +163,3 @@ def test_without_sounddevice_listening_is_refused(monkeypatch):
     monkeypatch.setattr(b, "available", lambda m: m != "sounddevice")
     assert run(None) == (1, "++ CANNOT HEAR BINHARIC: sounddevice is not installed ++\n"
                             "   binharic needs it:  pip install 'liturgy[binharic]'\n")
-
-
-def _failing_sounddevice(monkeypatch, *, out=None, read=None):
-    import sys, types
-    class PortAudioError(Exception): pass
-    class Out:
-        def __init__(self, **kw):
-            if out: raise PortAudioError(out)
-    class In:
-        def __init__(self, **kw): pass
-        def __enter__(self): return self
-        def __exit__(self, *e): pass
-        def read(self, n): raise PortAudioError(read)
-    fake = types.SimpleNamespace(PortAudioError=PortAudioError, RawOutputStream=Out, RawInputStream=In,
-                                 query_devices=lambda kind: {"name": "fake"})
-    monkeypatch.setitem(sys.modules, "sounddevice", fake)
-    monkeypatch.setattr(b, "available", lambda m: True)
-
-def test_a_stream_that_will_not_open_is_refused_when_speaking(monkeypatch, tmp_path):
-    _failing_sounddevice(monkeypatch, out="Invalid sample rate")
-    (tmp_path / "hymn.lit").write_bytes(SRC)
-    code, text = run(str(tmp_path / "hymn.lit"))
-    assert code == 1 and text.endswith("++ CANNOT SPEAK BINHARIC: the sound device failed: Invalid sample rate ++\n")
-
-def test_a_read_that_fails_is_refused_when_hearing_live(monkeypatch):
-    _failing_sounddevice(monkeypatch, read="Input overflowed")
-    code, text = run(None)
-    assert code == 1 and text.endswith("++ CANNOT HEAR BINHARIC: the sound device failed: Input overflowed ++\n")
