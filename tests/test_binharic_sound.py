@@ -54,3 +54,15 @@ def test_without_ffmpeg_a_non_wav_is_refused(tmp_path, monkeypatch):
     (tmp_path / "memo.m4a").write_bytes(b"\0" * 64)
     with pytest.raises(b.BinharicFault, match="ffmpeg is not installed to read it; a WAV would do"):
         b.read_recording(str(tmp_path / "memo.m4a"))
+
+@pytest.mark.parametrize("chunk", [4096, 1001, 333])
+@pytest.mark.parametrize("rate", [44_100, 48_000])
+@pytest.mark.parametrize("register", ["spoken", "spoken slowly"])
+def test_hearing_in_uneven_chunks_across_calls(register, rate, chunk):
+    out, pcm = chant(register, rate=rate)
+    pcm += b.silence(1, rate)
+    heard = []
+    with b.Ear(rate) as ear:
+        for i in range(0, len(pcm), chunk):
+            heard += ear.hear(pcm[i:i + chunk])
+    assert heard == [(register, x) for x in out]
