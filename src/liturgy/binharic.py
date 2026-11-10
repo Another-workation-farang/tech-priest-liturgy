@@ -3,6 +3,7 @@
 A leaf. It imports nothing from Liturgy.
 """
 import os
+import unicodedata
 import zlib
 
 MAGIC = 0xB1
@@ -85,7 +86,7 @@ def plain_name(raw: bytes) -> str | None:
         return None
     if not name.endswith(".lit") or name.startswith("."):
         return None
-    if any(c in "/\\:" or ord(c) < 0x20 or ord(c) == 0x7F for c in name):
+    if any(c in "/\\:" or unicodedata.category(c) == "Cc" for c in name):
         return None
     return name
 

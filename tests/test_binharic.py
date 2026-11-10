@@ -46,7 +46,8 @@ def test_corruption_is_refused():
         b.unseal(zlib.compress(b"no nul here"))
 
 @pytest.mark.parametrize("raw", [b"../x.lit", b"a/b.lit", b"a\\b.lit", b"/etc/x.lit", b".hidden.lit",
-                                 b"x.py", b"c:x.lit", b"\x1b[2Jx.lit", b"", b"\xff.lit", b"x" * 252 + b".lit"])
+                                 b"x.py", b"c:x.lit", b"\x1b[2Jx.lit", b"", b"\xff.lit", b"x" * 252 + b".lit",
+                                 "\u009bx.lit".encode()])
 def test_names_that_are_not_plain(raw):
     assert b.plain_name(raw) is None
 
