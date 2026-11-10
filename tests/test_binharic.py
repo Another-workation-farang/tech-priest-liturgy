@@ -1,4 +1,4 @@
-import pathlib, random, zlib
+import os, pathlib, random, zlib
 import pytest
 from liturgy import binharic as b
 
@@ -81,3 +81,13 @@ def test_a_missing_litany_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(b, "available", lambda m: True)
     code, text = run(str(tmp_path / "gone.lit"))
     assert code == 1 and text == f"++ CANNOT SPEAK BINHARIC: {tmp_path / 'gone.lit'} does not exist ++\n"
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="needs POSIX permissions and a non-root user")
+def test_an_unreadable_litany_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "available", lambda m: True)
+    p = tmp_path / "hymn.lit"
+    p.write_bytes(SRC)
+    p.chmod(0)
+    code, text = run(str(p))
+    assert code == 1 and text == f"++ CANNOT SPEAK BINHARIC: {p} cannot be read: Permission denied ++\n"

@@ -259,9 +259,16 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
         parent = os.path.dirname(dest) or "."
         if not os.path.isdir(parent):
             return refuse(f"{parent} does not exist")
+        if os.path.isdir(dest):
+            return refuse(f"{dest} is a directory")
+        if not os.access(parent, os.W_OK):
+            return refuse(f"{parent} cannot be written")
     name = os.path.basename(path)
-    with open(path, "rb") as f:
-        source = f.read()
+    try:
+        with open(path, "rb") as f:
+            source = f.read()
+    except OSError as err:
+        return refuse(f"{path} cannot be read: {err.strerror or err}")
     try:
         chunks = bursts(name, source)
     except BinharicFault as fault:
@@ -286,7 +293,17 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
             yield piece
 
     if dest:
-        write_wav(dest, b"".join(chant()))
+        pcm = b"".join(chant())
+        tmp = f"{dest}.{os.getpid()}.tmp"
+        try:
+            write_wav(tmp, pcm)
+            os.replace(tmp, dest)
+        except OSError as err:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return refuse(f"{dest} cannot be written: {err.strerror or err}")
         say(f"++ {name} IS SPOKEN INTO {dest} ++")
     else:
         device.play(chant())

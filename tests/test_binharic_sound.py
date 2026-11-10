@@ -108,3 +108,15 @@ def test_speaking_into_a_wav_needs_no_device(hymn, tmp_path):
 
 def test_out_must_be_a_wav(hymn, tmp_path):
     assert run(str(hymn), str(tmp_path / "hymn.mp3")) == (1, "++ CANNOT SPEAK BINHARIC: -o must name a .wav file ++\n")
+
+def test_out_naming_a_directory_is_refused_before_any_work(hymn, tmp_path):
+    (tmp_path / "x.wav").mkdir()
+    assert run(str(hymn), str(tmp_path / "x.wav")) == (1, f"++ CANNOT SPEAK BINHARIC: {tmp_path / 'x.wav'} is a directory ++\n")
+
+def test_an_existing_wav_is_replaced(hymn, tmp_path):
+    dest = tmp_path / "hymn.wav"
+    dest.write_bytes(b"old")
+    assert run(str(hymn), str(dest))[0] == 0
+    with wave.open(str(dest)) as w:
+        assert w.getframerate() == 48_000
+    assert [p.name for p in tmp_path.iterdir() if p.suffix == ".tmp"] == []
