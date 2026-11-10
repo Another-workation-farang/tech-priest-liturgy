@@ -2,13 +2,25 @@
 
 A leaf. It imports nothing from Liturgy.
 """
+import importlib.util
 import os
+import shutil
+import subprocess
 import unicodedata
+import wave
 import zlib
+from array import array
 
 MAGIC = 0xB1
 CHUNK = 137
 MAX_BURSTS = 255
+RATE = 48_000
+LEAD = 0.5
+GAP = 0.3
+VOLUME = 50
+# register name -> (ggwave protocol id, speed)
+REGISTERS: dict[str, tuple[int, int]] = {"spoken": (2, 2), "spoken slowly": (1, 1)}
+FRAME = 1024  # ggwave's frame, in samples at its internal 48 kHz
 
 
 class BinharicFault(Exception):
@@ -102,3 +114,114 @@ def write_new(path: str, source: bytes) -> str:
         except FileExistsError:
             k += 1
             target = f"{stem}-{k}{ext}"
+
+
+def available(module: str) -> bool:
+    return importlib.util.find_spec(module) is not None
+
+
+def _ggwave():
+    import ggwave
+    if not getattr(_ggwave, "quiet", False):
+        ggwave.disableLog()
+        _ggwave.quiet = True
+    return ggwave
+
+
+def _params(rate_in: float, rate_out: float) -> dict:
+    p = _ggwave().getDefaultParameters()
+    p["sampleRateInp"], p["sampleRateOut"] = float(rate_in), float(rate_out)
+    p["sampleFormatInp"] = p["sampleFormatOut"] = 4  # signed 16-bit
+    return p
+
+
+def _open(params: dict) -> int:
+    instance = _ggwave().init(params)
+    if instance < 0:
+        raise RuntimeError("ggwave would not open another instance")
+    return instance
+
+
+def render(burst: bytes, register: str, rate: int = RATE) -> bytes:
+    g = _ggwave()
+    protocol, k = REGISTERS[register]
+    tx = _open(_params(rate, rate / k))
+    try:
+        return bytes(g.encode(burst, protocolId=protocol, volume=VOLUME, instance=tx))
+    finally:
+        g.free(tx)
+
+
+def silence(seconds: float, rate: int = RATE) -> bytes:
+    return bytes(2 * round(seconds * rate))
+
+
+class Ear:
+    def __init__(self, rate: int) -> None:
+        g = _ggwave()
+        self.ears: list[list] = []  # [register, instance, block bytes, unread bytes]
+        try:
+            for name, (protocol, k) in REGISTERS.items():
+                for pid in range(12):  # protocol toggles are global, read at init
+                    g.rxToggleProtocol(pid, int(pid == protocol))
+                # ggwave resamples to 48 kHz and wants whole frames: at 44.1 kHz a
+                # block of 1,024 input samples is not one (measured), this is
+                block = 2 * -(-FRAME * (rate // k) // RATE)
+                self.ears.append([name, _open(_params(rate / k, rate)), block, b""])
+        except BaseException:
+            self.close()
+            raise
+
+    def hear(self, pcm: bytes) -> list[tuple[str, bytes]]:
+        g, heard = _ggwave(), []
+        for ear in self.ears:
+            name, instance, step, rest = ear
+            data = rest + pcm
+            cut = len(data) - len(data) % step
+            ear[3] = data[cut:]
+            for i in range(0, cut, step):
+                got = g.decode(instance, data[i:i + step])
+                if got:
+                    heard.append((name, bytes(got)))
+        return heard
+
+    def close(self) -> None:
+        g = _ggwave()
+        for _, instance, *_ in self.ears:
+            g.free(instance)
+        self.ears = []
+
+    def __enter__(self) -> "Ear":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
+def read_recording(path: str) -> tuple[bytes, int]:
+    try:
+        with wave.open(path, "rb") as w:
+            if w.getsampwidth() == 2:
+                frames = array("h", w.readframes(w.getnframes()))
+                # shortcut: assumes a little-endian host, which every supported platform is
+                return frames[::w.getnchannels()].tobytes(), w.getframerate()
+    except (wave.Error, EOFError):
+        pass
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise BinharicFault(f"{path} is not a 16-bit WAV file, and ffmpeg is not installed to read it; a WAV would do")
+    run = subprocess.run(
+        [ffmpeg, "-nostdin", "-loglevel", "error", "-i", path,
+         "-ac", "1", "-ar", "48000", "-f", "s16le", "-"],
+        capture_output=True)
+    if run.returncode:
+        raise BinharicFault(f"ffmpeg could not read {path}")
+    return run.stdout, 48_000
+
+
+def write_wav(path: str, pcm: bytes, rate: int = RATE) -> None:
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm)
