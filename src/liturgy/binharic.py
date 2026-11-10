@@ -258,14 +258,20 @@ class _Sounddevice:
 
     def play(self, pieces) -> None:
         # leaving the with block stops the stream, which waits for it to finish playing
-        with self.sd.RawOutputStream(samplerate=RATE, channels=1, dtype="int16") as stream:
-            for piece in pieces:
-                stream.write(piece)
+        try:
+            with self.sd.RawOutputStream(samplerate=RATE, channels=1, dtype="int16") as stream:
+                for piece in pieces:
+                    stream.write(piece)
+        except self.sd.PortAudioError as err:
+            raise BinharicFault(f"the sound device failed: {err}") from err
 
     def listen(self):
-        with self.sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=1024) as stream:
-            while True:
-                yield bytes(stream.read(1024)[0])
+        try:
+            with self.sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=1024) as stream:
+                while True:
+                    yield bytes(stream.read(1024)[0])
+        except self.sd.PortAudioError as err:
+            raise BinharicFault(f"the sound device failed: {err}") from err
 
 
 def _device():
@@ -359,6 +365,8 @@ def _hear(path, dest, device, say, refuse) -> int:
                     return 0
     except KeyboardInterrupt:
         pass
+    except BinharicFault as fault:
+        return refuse(str(fault))
     if not gathering.parts:
         say("++ THE CHANT IS INCOMPLETE: nothing was heard ++")
     for i in gathering.missing():
@@ -441,6 +449,9 @@ def binharic(path, dest=None, *, slowly=False, out=None, device=None) -> int:
             return refuse(f"{dest} cannot be written: {err.strerror or err}")
         say(f"++ {name} IS SPOKEN INTO {dest} ++")
     else:
-        device.play(chant())
+        try:
+            device.play(chant())
+        except BinharicFault as fault:
+            return refuse(str(fault))
         say(f"++ {name} IS SPOKEN ++")
     return 0

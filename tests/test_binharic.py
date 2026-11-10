@@ -158,3 +158,31 @@ def test_without_sounddevice_listening_is_refused(monkeypatch):
     monkeypatch.setattr(b, "available", lambda m: m != "sounddevice")
     assert run(None) == (1, "++ CANNOT HEAR BINHARIC: sounddevice is not installed ++\n"
                             "   binharic needs it:  pip install 'liturgy[binharic]'\n")
+
+
+def _failing_sounddevice(monkeypatch, *, out=None, read=None):
+    import sys, types
+    class PortAudioError(Exception): pass
+    class Out:
+        def __init__(self, **kw):
+            if out: raise PortAudioError(out)
+    class In:
+        def __init__(self, **kw): pass
+        def __enter__(self): return self
+        def __exit__(self, *e): pass
+        def read(self, n): raise PortAudioError(read)
+    fake = types.SimpleNamespace(PortAudioError=PortAudioError, RawOutputStream=Out, RawInputStream=In,
+                                 query_devices=lambda kind: {"name": "fake"})
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    monkeypatch.setattr(b, "available", lambda m: True)
+
+def test_a_stream_that_will_not_open_is_refused_when_speaking(monkeypatch, tmp_path):
+    _failing_sounddevice(monkeypatch, out="Invalid sample rate")
+    (tmp_path / "hymn.lit").write_bytes(SRC)
+    code, text = run(str(tmp_path / "hymn.lit"))
+    assert code == 1 and text.endswith("++ CANNOT SPEAK BINHARIC: the sound device failed: Invalid sample rate ++\n")
+
+def test_a_read_that_fails_is_refused_when_hearing_live(monkeypatch):
+    _failing_sounddevice(monkeypatch, read="Input overflowed")
+    code, text = run(None)
+    assert code == 1 and text.endswith("++ CANNOT HEAR BINHARIC: the sound device failed: Input overflowed ++\n")
