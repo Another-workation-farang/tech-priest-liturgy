@@ -1285,7 +1285,10 @@ the first two is `--slowly`:
 
 Exit status is 0 when a litany was spoken, or heard and written, and 1
 otherwise. Only macOS has been run by hand, and only one Mac hearing its own
-speakers; a second laptop or a phone has not yet been tried.
+speakers; a second laptop or a phone has not yet been tried. Linux and Windows
+pass `binharic`'s tests in GitHub Actions, under Python 3.12 and 3.14, with a
+litany spoken into a WAV and heard back from it; no speaker or microphone is
+there, so the air itself is unobserved on both.
 
 ## Syntax highlighting
 

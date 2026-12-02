@@ -2164,8 +2164,11 @@ Only macOS has been run by hand, and only one Mac hearing its own speakers:
 every run above is that, or a recording heard from a file. A second laptop,
 or a phone, has not yet been run, so the two-machine room this section opens
 with is what the design expects rather than what was measured. Linux and
-Windows should work wherever ggwave builds and PortAudio finds a device, and
-that is all that is claimed for them.
+Windows are covered by a GitHub Actions workflow that runs `binharic`'s tests
+on each, under Python 3.12 and 3.14, and it passes on both: ggwave builds
+there, and a litany spoken into a WAV is heard back from it byte for byte.
+A CI runner has no speaker and no microphone, so on those two the air itself
+is still unobserved.
 
 ### Why the cant is not two tones
 
