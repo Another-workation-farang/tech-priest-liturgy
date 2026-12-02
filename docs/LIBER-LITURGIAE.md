@@ -2058,7 +2058,8 @@ $ liturgy binharic memo.m4a
 ++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++
 ```
 
-A WAV file needs nothing more. Any other format, a phone's voice memo among
+A 16-bit WAV file at 2,000 to 96,000 samples a second, which is what `-o`
+writes, needs nothing more. Any other WAV, or any other format, a phone's voice memo among
 them, is converted with `ffmpeg`, which must be on the path; without it the
 command refuses and says that a WAV would do. A recording that ends before
 the litany is complete names the missing bursts and exits 1.
@@ -2150,8 +2151,8 @@ Without the extra, the verb refuses before doing any work:
 
 Each other refusal is one `++ CANNOT ... ++` line, before any work is done:
 a file that does not exist; `--slowly` with nothing to speak; a litany too
-long for 255 bursts, about 35 KB once compressed, or ten minutes of chanting
-(the message says how many it would need); a `-o` that is not a `.wav` when
+long for 255 bursts, which is about 35 KB once compressed, or about 12 minutes
+spoken and 40 spoken slowly (the message says how many it would need); a `-o` that is not a `.wav` when
 speaking, or an existing file or a missing directory when hearing; a
 recording that is not WAV with no `ffmpeg` on the path; and no sound device
 at all, as on a server.

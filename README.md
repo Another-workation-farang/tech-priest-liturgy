@@ -1257,8 +1257,8 @@ The listener hears both registers at once, and a burst heard in either one
 counts, so a chant spoken quickly and then slowly completes from the pieces of
 both, as above, where the quick speaking lost burst 2 on purpose. `-o
 hymn.wav` writes the chant to a WAV instead of playing it, for a phone to play
-later; `liturgy binharic memo.m4a` hears a recording (anything but WAV needs
-`ffmpeg`).
+later; `liturgy binharic memo.m4a` hears a recording (anything but a 16-bit
+WAV needs `ffmpeg`).
 
 What is heard is treated as a stranger, because anyone in the room can speak:
 

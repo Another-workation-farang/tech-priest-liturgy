@@ -2249,7 +2249,8 @@ names them and exits 1:</p>
    burst 3 of 3 heard (spoken)
 ++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++</pre>
 
-<p>A WAV file needs nothing more. Any other format, a phone's voice memo among
+<p>A 16-bit WAV file at 2,000 to 96,000 samples a second, which is what <code>-o</code>
+writes, needs nothing more. Any other WAV, or any other format, a phone's voice memo among
 them, is converted with <code>ffmpeg</code>, which must be on the path; without it the
 command refuses and says that a WAV would do. A recording that ends before
 the litany is complete names the missing bursts and exits 1.</p>
@@ -2310,8 +2311,8 @@ only ggwave. <code>sounddevice</code> is needed only to play aloud or to listen 
 
 <p>Each other refusal is one <code>++ CANNOT ... ++</code> line, before any work is done:
 a file that does not exist; <code>--slowly</code> with nothing to speak; a litany too
-long for 255 bursts, about 35 KB once compressed, or ten minutes of chanting
-(the message says how many it would need); a <code>-o</code> that is not a <code>.wav</code> when
+long for 255 bursts, which is about 35 KB once compressed, or about 12 minutes
+spoken and 40 spoken slowly (the message says how many it would need); a <code>-o</code> that is not a <code>.wav</code> when
 speaking, or an existing file or a missing directory when hearing; a
 recording that is not WAV with no <code>ffmpeg</code> on the path; and no sound device
 at all, as on a server.</p>
