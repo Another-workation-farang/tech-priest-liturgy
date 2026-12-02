@@ -309,7 +309,10 @@ def _wav_at(path, rate):
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate or 1); w.writeframes(b.silence(0.1, 48_000))
     if rate == 0:  # the wave module will not write rate 0; patch the header by hand
-        raw = bytearray(path.read_bytes()); raw[24:28] = bytes(4)  # sample-rate field; path.write_bytes(bytes(raw))
+        raw = bytearray(path.read_bytes()); raw[24:28] = bytes(4)  # the sample-rate field
+        path.write_bytes(bytes(raw))
+        with wave.open(str(path)) as w:
+            assert w.getframerate() == 0
 
 @pytest.mark.parametrize("rate", [192_000, 0, 1_999, 96_001])
 def test_a_wav_ggwave_cannot_take_is_refused_without_ffmpeg(tmp_path, monkeypatch, rate):

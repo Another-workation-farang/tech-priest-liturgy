@@ -496,14 +496,15 @@ REBUKE.</p>
 <h2><pre>[VII] THE READING OF OMENS: TOOLING VERBS</pre></h2>
 <pre class="rule">--------------------------------------------------------------------------------</pre>
 
-<p class="desc">EIGHT TOOLING VERBS ARE BUILT.
+<p class="desc">NINE TOOLING VERBS ARE BUILT.
 <span class="lower amber">augur</span> READS A LITANY, <span class="lower amber">transcribe</span> WRITES
 ONE, <span class="lower amber">forge</span> COMPILES ONE WITHOUT CHANTING IT,
 <span class="lower amber">consecrate</span> CHECKS THE SEALS ACROSS ALL OF THEM,
 <span class="lower amber">sanctify</span> SETS ONE'S FORM IN ORDER,
 <span class="lower amber">prove</span> RUNS THE TRIALS,
-<span class="lower amber">purge</span> CLEARS WHAT CHANTING LEFT BEHIND, AND
-<span class="lower amber">anoint</span> RENDERS A LITANY AS A NATIVE EXECUTABLE.
+<span class="lower amber">purge</span> CLEARS WHAT CHANTING LEFT BEHIND,
+<span class="lower amber">anoint</span> RENDERS A LITANY AS A NATIVE EXECUTABLE, AND
+<span class="lower amber">binharic</span> SPEAKS ONE ALOUD AS MACHINE TONES AND HEARS IT BACK.
 NO RESERVED VERB NAME REMAINS.</p>
 
 <div class="directive">
@@ -821,6 +822,54 @@ Blessed be the machine
 EXAMPLE. ON MACOS A DOWNLOADED EXECUTABLE MAY BE REFUSED UNTIL
 <span class="lower amber">xattr -d com.apple.quarantine ./hymn</span> REMOVES THE
 MARK. CHAPTER XI OF THE LIBER SETS DOWN THE LINUX AND WINDOWS NOTES.</p>
+</section>
+
+<section>
+<pre class="rule">--------------------------------------------------------------------------------</pre>
+
+<div class="directive">
+<pre><span class="dim">.. function::</span> <span class="sig">liturgy binharic [FILE] [--slowly] [-o PATH]</span>
+
+   <span class="ok">SPEAKS A LITANY AS BURSTS OF MACHINE TONES, OR HEARS ONE AND WRITES IT
+   BACK OUT, BYTE FOR BYTE. A BROKEN STC, ADAPTED: GGWAVE (GEORGI GERGANOV,
+   MIT), WHICH IS NOT BROKEN, WITH ITS FASTEST MODE SUNG AT TWICE ITS SPEED.</span>
+
+   <span class="field">:argument <b>FILE</b>:</span> A .LIT IS SPOKEN. ANY OTHER FILE IS A RECORDING TO HEAR.
+                   NO FILE: LISTEN ON THE MICROPHONE.
+   <span class="field">:option <b>--slowly</b>:</span> THE SLOW REGISTER. LOWER TONES, FOUR TIMES LONGER EACH,
+                     ABOUT 28 S WHERE THE SPOKEN REGISTER TAKES 8. IT SURVIVES
+                     ECHO AND SMALL SPEAKERS. THE LISTENER HEARS BOTH AT ONCE.
+   <span class="field">:option <b>-o, --out PATH</b>:</span> SPEAKING: A .WAV TO WRITE INSTEAD OF PLAYING.
+                           HEARING: WHERE THE LITANY GOES.
+   <span class="field">:requires:</span> GGWAVE AND SOUNDDEVICE, AN OPTIONAL EXTRA: pip install 'liturgy[binharic]'.
+              GGWAVE NEEDS A C++ COMPILER TO INSTALL. A RECORDING THAT IS
+              NOT WAV NEEDS FFMPEG.
+   <span class="alert">:never:</span> CHANTS WHAT IT HEARS, WRITES A DAMAGED LITANY, OR OVERWRITES A
+          FILE. A NAME THAT IS NOT A PLAIN .LIT FILE NAME BECOMES heard.lit.
+   <span class="alert">:fails:</span> MOST OFTEN AT THE MEND: SMALL SPEAKERS LOSE THE SPOKEN REGISTER'S
+          HIGH TONES, AND ECHO SMEARS ITS SHORT ONES. SPEAK SLOWLY.
+   <span class="field">:returns:</span> 0 IF SPOKEN, OR HEARD AND WRITTEN. 1 IF REFUSED OR INCOMPLETE.</pre>
+</div>
+
+<pre>
+<span class="dim">$</span> liturgy binharic hymn.lit
+++ SPEAKING hymn.lit IN BINHARIC ++
+   386 bytes in 3 bursts, about 8 s, through MacBook Pro Speakers
+   burst 1 of 3  10110001 00000000 00000011 01111000 11011010 ...
+   burst 2 of 3  10110001 00000001 00000011 01111111 11101010 ...
+   burst 3 of 3  10110001 00000010 00000011 10000110 11110001 ...
+++ hymn.lit IS SPOKEN ++
+<span class="dim">$</span> liturgy binharic
+++ HEARKENING ON MacBook Pro Microphone ++
+   burst 1 of 3 heard (spoken)
+   burst 3 of 3 heard (spoken)
+   burst 2 of 3 heard (spoken slowly)
+++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++
+</pre>
+
+<p class="desc">THE SECOND BURST WAS CUT FROM THE QUICK SPEAKING ON PURPOSE, AND THE SLOW
+SPEAKING SUPPLIED IT. CHAPTER XI OF THE LIBER SETS DOWN THE REGISTERS, THE
+RULES FOR WHAT IS HEARD, AND EACH CAUSE OF A CHANT THAT IS NOT HEARD.</p>
 </section>
 
 <section>

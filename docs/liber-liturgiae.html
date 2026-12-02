@@ -1122,6 +1122,10 @@ it, and spent only when one arrived: a litany rendered as a native
 executable, which a priest can hand to a machine that has never heard of
 Liturgy. Chapter XI sets it down. No reserved verb name remains.</p>
 
+<p><code>binharic</code> was never on the list. It came after the last reserved
+name was spent, and it was named on the day its feature was designed, which
+is the reverse of the order this list was kept in.</p>
+
 <p><code>augur</code> and <code>purge</code> each name two different things
 in this project. <code>augur</code> is both Chapter X's source construct
 (preconditions) and Chapter XI's CLI verb (lint); <code>purge</code> is
@@ -1312,21 +1316,21 @@ quoting is not. Chapter XI sets the verb down.</p>
 <h2><pre>[XI] THE READING OF OMENS</pre></h2>
 <pre class="rule">--------------------------------------------------------------------------------</pre>
 
-<p class="epigraph">Two verbs chant. Seven do not. An eighth chants only what you wrote to be
+<p class="epigraph">Two verbs chant. Eight do not. A ninth chants only what you wrote to be
 chanted. An adept who only ever chants learns of his errors from the
 machine, at the hour the machine chooses. These are the rites of asking
 first.</p>
 
 <p><code>augur</code>, <code>transcribe</code>, <code>forge</code>,
 <code>consecrate</code>, <code>sanctify</code>, <code>prove</code>,
-<code>purge</code> and <code>anoint</code> are the built tooling verbs.
-<code>augur</code> reads a litany, <code>transcribe</code> writes one,
-<code>forge</code> compiles one without chanting it, <code>consecrate</code>
+<code>purge</code>, <code>anoint</code> and <code>binharic</code> are the built
+tooling verbs. <code>augur</code> reads a litany, <code>transcribe</code> writes
+one, <code>forge</code> compiles one without chanting it, <code>consecrate</code>
 checks the seals across all of them, <code>sanctify</code> sets one's form in
-order, <code>purge</code> clears what chanting left behind, and
-<code>anoint</code> renders one as a native executable. <code>prove</code> is
-the exception that does run a litany, but only the trials you wrote to be
-run.</p>
+order, <code>purge</code> clears what chanting left behind, <code>anoint</code>
+renders one as a native executable, and <code>binharic</code> speaks one aloud
+and hears it back. <code>prove</code> is the exception that does run a litany,
+but only the trials you wrote to be run.</p>
 
 <h3>augur: the omens read before the chant</h3>
 
@@ -2141,6 +2145,195 @@ Actions workflow that runs <code>anoint</code>'s tests, a real build among them,
 under Python 3.12 and 3.14, and it passes on both. One claim above is still
 unobserved: the compiler question Nuitka asks on Windows when it finds no
 MSVC. The CI runners have MSVC, so it never comes up there.</p>
+
+<h3>binharic: the litany spoken in the machine cant</h3>
+
+<p class="epigraph">In the lowest stacks of the pattern-archive lay a Standard Template
+Construct that no adept had woken in living memory: the pattern by which the
+machines of the Age of Technology spoke to one another across a room, in tone
+and not in wire. It was broken. The slow cant had survived whole. The quick
+cant had not, and the Magi rebuilt it from what remained, which is as near to
+innovation as the Mechanicus permits itself. The cant is sung again. Where it
+fails, it fails at the mend.</p>
+
+<p><code>binharic</code> sends a litany through the air. One machine speaks it as bursts
+of tones. A second machine in the same room hears them and writes the litany
+back out, byte for byte. Two laptops will do, or a laptop and a phone. It is
+a gimmick, offered as one, and it is slow, as the lore says Binharic is.</p>
+
+<p>The pattern is real, and it is not broken: it is
+<a href="https://github.com/ggerganov/ggwave">ggwave</a>, by Georgi Gerganov, under the
+MIT licence, which turns short messages into tones and back. The break is a
+story. The mend is real, and it is ours. The slow cant is ggwave as it
+ships. The quick cant is ggwave's fastest mode played at twice its own speed,
+a trick of sample rates that ggwave does not offer itself, and it is where a
+chant most often fails. <i>When the chant is not heard</i>, below, names each
+cause plainly.</p>
+
+<p>One verb does both jobs, and its argument decides which: a <code>.lit</code> file is
+spoken, any other file is a recording to hear, and no file at all means
+listen on the microphone.</p>
+
+<pre class="shell"><span class="prompt">$</span> liturgy binharic hymn.lit
+++ SPEAKING hymn.lit IN BINHARIC ++
+   386 bytes in 3 bursts, about 8 s, through MacBook Pro Speakers
+   burst 1 of 3  10110001 00000000 00000011 01111000 11011010 ...
+   burst 2 of 3  10110001 00000001 00000011 01111111 11101010 ...
+   burst 3 of 3  10110001 00000010 00000011 10000110 11110001 ...
+++ hymn.lit IS SPOKEN ++</pre>
+
+<p>The bits scroll as each burst is sung. They are the holy 0 and 1 of the
+burst itself. Each tone carries several of them at once, so they are not
+heard one by one, and they are shown instead.</p>
+
+<p>The chant carries one file: its contents, compressed, and its name
+(<code>hymn.lit</code>, never its path). A litany that imports other litanies arrives
+alone. Nothing is compiled or checked first, so a broken litany arrives
+exactly as broken as it left.</p>
+
+<p>The device that speaks is named on the second line, every time. In testing,
+a chant went silently into a pair of earphones while the room heard nothing.
+There is no option to choose a device: change the system's default output.</p>
+
+<p><code>-o hymn.wav</code> (<code>--out</code>) writes the chant to a WAV file instead of playing it,
+so that a phone, or anything else that plays sound, can speak it later. Only
+<code>.wav</code> is written.</p>
+
+<h3>The two registers</h3>
+
+<p class="epigraph">A tech-priest may speak, or speak slowly. The cant is the same; only the
+patience differs.</p>
+
+<div class="table-scroll">
+<table>
+  <tr><th>REGISTER</th><th>ASKED FOR WITH</th><th>TONES</th><th>EACH TONE LASTS</th><th><code>HYMN.LIT</code> TAKES</th></tr>
+  <tr><td>spoken</td><td>(the default)</td><td>3,750 to 12,750 Hz</td><td>32 ms</td><td>about 8 s</td></tr>
+  <tr><td>spoken slowly</td><td><code>--slowly</code></td><td>1,875 to 6,375 Hz</td><td>128 ms</td><td>about 28 s</td></tr>
+</table>
+</div>
+
+<p>The listener hears both registers at once and does not need to be told
+which one is being spoken.</p>
+
+<p>Spoken slowly is ggwave's <code>fast</code> mode, untouched. Spoken is ggwave's fastest
+mode, generated at half the sample rate and played at the full one, so that
+every pitch doubles and every tone lasts half as long; the listener reverses
+it. Nothing faster is possible. A recording made at 48,000 samples a second
+holds nothing above 24 kHz, and three times the speed already needs tones up
+to 19 kHz.</p>
+
+<h3>Hearing</h3>
+
+<pre class="shell"><span class="prompt">$</span> liturgy binharic
+++ HEARKENING ON MacBook Pro Microphone ++
+   burst 1 of 3 heard (spoken)
+   burst 3 of 3 heard (spoken)
+   burst 2 of 3 heard (spoken slowly)
+++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++</pre>
+
+<p>It listens until a whole litany has arrived, or until Ctrl-C. There is no
+timeout. A burst heard in either register counts, so a chant spoken quickly
+and then spoken again slowly completes from the pieces of both, as the run
+above did: its second burst was cut from the quick speaking on purpose, and
+the slow speaking supplied it. Interrupted with bursts still missing, it
+names them and exits 1:</p>
+
+<div class="warning"><pre>++ THE CHANT IS INCOMPLETE: burst 2 of 3 was never heard ++</pre></div>
+
+<p>A recording is heard the same way, from a file:</p>
+
+<pre class="shell"><span class="prompt">$</span> liturgy binharic memo.m4a
+++ HEARKENING TO memo.m4a ++
+   burst 1 of 3 heard (spoken)
+   burst 2 of 3 heard (spoken)
+   burst 3 of 3 heard (spoken)
+++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++</pre>
+
+<p>A WAV file needs nothing more. Any other format, a phone's voice memo among
+them, is converted with <code>ffmpeg</code>, which must be on the path; without it the
+command refuses and says that a WAV would do. A recording that ends before
+the litany is complete names the missing bursts and exits 1.</p>
+
+<p>A phone takes part through its own recorder and player: it records a voice
+memo that a laptop then hears, or it plays a WAV that <code>-o</code> wrote. A page
+that lets a phone speak and hear the cant by itself is not written yet.</p>
+
+<h3>What is heard is written, never chanted</h3>
+
+<p class="epigraph">What comes through the air comes from whoever stood in the room.</p>
+
+<p>Anyone in the room can speak to the microphone, so the name and the contents
+of a heard litany are both treated as strangers.</p>
+
+<ul>
+<li><b>It is written, and nothing more.</b> <code>binharic</code> does not chant what it hears, and does not anoint it. That is yours to do, with <code>liturgy chant hymn.lit</code>, once you have read it.</li>
+<li><b>The name is used only if it is a plain file name</b> ending in <code>.lit</code>: no directory separator of either kind, no <code>:</code>, no control character, not beginning with a dot, and no longer than 255 bytes. Any other name is replaced with <code>heard.lit</code>, and the output says so.</li>
+<li><b>It is written in the current directory,</b> or wherever <code>-o PATH</code> says.</li>
+<li><b>Nothing is overwritten.</b> With <code>-o</code>, an existing file is refused before listening begins, while nothing has been heard yet. Without <code>-o</code>, the name is known only at the end, and refusing then would throw away a chant you sat through; the litany goes to the first free name in the series <code>hymn-2.lit</code>, <code>hymn-3.lit</code>, and the output says so.</li>
+<li><b>A damaged litany is never written.</b> Every burst carries its own error correction, and the whole litany carries a checksum. If the checksum fails, the bursts are dropped with <code>++ THE CHANT IS CORRUPTED ++</code>, and listening goes on, since another speaking may follow. It is the exact litany or nothing.</li>
+</ul>
+
+<h3>When the chant is not heard</h3>
+
+<p class="epigraph">The Magi mended the quick cant with what they had, and a mended cant asks
+more of the vox-caster that sings it. A lesser vox-caster cannot give it.
+The machine spirit hears half a burst, and half a burst is nothing.</p>
+
+<p>Plainly, these are the causes found in testing, and what to do about each:</p>
+
+<ul>
+<li><b>A small speaker.</b> Small speakers lose high tones. One phone's speaker, measured, fell away above about 13.5 kHz: 18 dB down at 15 kHz, 48 dB down at 18 kHz. The spoken register reaches 12.75 kHz, close to that edge; a version spoken three times faster needed 19 kHz, and failed from that phone for exactly this reason. That is why the spoken register is twice the speed and no more. If a phone, or any small speaker, speaks and nothing is heard, speak slowly: the slow register's tones stop at 6,375 Hz.</li>
+<li><b>Echo.</b> In a hard, bare room, each tone rings on into the next. In simulated rooms with heavy echo, the spoken register's 32 ms tones failed more often than not, and the slow register's 128 ms tones never failed. In an echoing room, speak slowly.</li>
+<li><b>The wrong speaker.</b> If the second line names earphones, the room heard nothing. Change the system's default output and speak again.</li>
+<li><b>A microphone that may not listen.</b> A program denied the microphone on macOS is handed perfect silence, which looks exactly like a quiet room. A few seconds of it produce a warning that points at the microphone permission: <code>the microphone hears perfect silence: is this program allowed to use it? (System Settings, Privacy &amp; Security, Microphone)</code>.</li>
+<li><b>A voice memo squeezed too hard.</b> A recording compressed to 64 kbit/s keeps both registers; one compressed to 32 kbit/s keeps neither. (Measured with <code>ffmpeg</code>'s AAC encoder, not with a phone's own.)</li>
+<li><b>A burst lost to a cough or a door.</b> Speak again, in either register. The listener keeps what it already has and waits only for what is missing.</li>
+</ul>
+
+<h3>The extra binharic needs</h3>
+
+<p>ggwave and <code>sounddevice</code> are an optional extra. The core install still has
+no dependencies.</p>
+
+<pre class="shell"><span class="prompt">$</span> pip install 'liturgy[binharic]'</pre>
+
+<p>ggwave ships as source only, so installing it needs a C++ compiler. It was
+built on Python 3.12 and 3.14. <code>sounddevice</code> brings PortAudio with it on
+macOS and Windows; on Linux the system's own is needed (<code>libportaudio2</code> on
+Debian and Ubuntu). Writing a WAV with <code>-o</code>, and hearing a WAV file, need
+only ggwave. <code>sounddevice</code> is needed only to play aloud or to listen live.</p>
+
+<p>Without the extra, the verb refuses before doing any work:</p>
+
+<div class="warning"><pre>++ CANNOT SPEAK BINHARIC: ggwave is not installed ++
+   binharic needs it:  pip install 'liturgy[binharic]'</pre></div>
+
+<p>Each other refusal is one <code>++ CANNOT ... ++</code> line, before any work is done:
+a file that does not exist; <code>--slowly</code> with nothing to speak; a litany too
+long for 255 bursts, about 35 KB once compressed, or ten minutes of chanting
+(the message says how many it would need); a <code>-o</code> that is not a <code>.wav</code> when
+speaking, or an existing file or a missing directory when hearing; a
+recording that is not WAV with no <code>ffmpeg</code> on the path; and no sound device
+at all, as on a server.</p>
+
+<p>The exit status is 0 when a litany was spoken, or heard and written, and 1
+when anything was refused or the chant was left incomplete.</p>
+
+<p>Only macOS has been run by hand, and only one Mac hearing its own speakers:
+every run above is that, or a recording heard from a file. A second laptop,
+or a phone, has not yet been run, so the two-machine room this section opens
+with is what the design expects rather than what was measured. Linux and
+Windows should work wherever ggwave builds and PortAudio finds a device, and
+that is all that is claimed for them.</p>
+
+<h3>Why the cant is not two tones</h3>
+
+<p>The lore's Binharic is a cant of 0 and 1, and the plainest way to sing that
+is two pitches, one for each. It was considered and set aside. The hard part
+of any such cant is the hearing, not the singing, and two pitches would need
+a decoder written and tested twice: once in Python, and once more for the
+phone page still to come. ggwave already hears in both. So the 0s and 1s are
+kept where they can still be seen, scrolling on the screen as they are sung.</p>
 </section>
 
 <section id="ch12">
