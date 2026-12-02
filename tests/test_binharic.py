@@ -16,6 +16,7 @@ def test_too_long_for_255_bursts_says_how_many():
     with pytest.raises(b.BinharicFault, match=r"^big\.lit needs 256 bursts; a chant holds at most 255$"):
         b.bursts("big.lit", noise)
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows names are UTF-16: there are no raw bytes to keep")
 def test_a_name_that_is_not_utf8_is_sealed_as_its_raw_bytes():
     out = b.bursts("caf\udce9.lit", b"x")
     assert b.unseal(b"".join(x[3:] for x in out)) == (b"caf\xe9.lit", b"x")
@@ -122,6 +123,19 @@ def test_a_missing_sound_device_is_refused_in_one_line(monkeypatch, tmp_path):
     assert run(None) == (1, "++ CANNOT HEAR BINHARIC: no sound device: Error querying device -1 ++\n")
     (tmp_path / "hymn.lit").write_bytes(SRC)
     assert run(str(tmp_path / "hymn.lit")) == (1, "++ CANNOT SPEAK BINHARIC: no sound device: Error querying device -1 ++\n")
+
+def test_portaudio_that_cannot_start_is_refused_in_one_line(monkeypatch, tmp_path):
+    # As on a headless Linux server: the library is there, but importing sounddevice
+    # raises its own PortAudioError (not an OSError) while PortAudio initialises.
+    import sys
+    (tmp_path / "sounddevice.py").write_text(
+        "class PortAudioError(Exception): pass\n"
+        "raise PortAudioError('Error initializing PortAudio: Unanticipated host error')\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+    monkeypatch.setattr(b, "available", lambda m: True)
+    assert run(None) == (1, "++ CANNOT HEAR BINHARIC: no sound device: "
+                            "Error initializing PortAudio: Unanticipated host error ++\n")
 
 def test_the_real_device_streams_raw_pcm(monkeypatch):
     import sys, types

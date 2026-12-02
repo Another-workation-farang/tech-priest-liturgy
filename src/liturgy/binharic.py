@@ -279,6 +279,12 @@ def _device():
     except OSError:
         raise BinharicFault("sounddevice cannot find the PortAudio library; "
                             "on Debian and Ubuntu: apt install libportaudio2")
+    except Exception as err:
+        # PortAudio found but unable to start (a server with no audio host) raises
+        # sounddevice's own PortAudioError mid-import; the class is not reachable to name.
+        if type(err).__name__ != "PortAudioError":
+            raise
+        raise BinharicFault(f"no sound device: {err}") from err
     return _Sounddevice(sounddevice)
 
 

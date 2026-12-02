@@ -25,5 +25,6 @@ jobs:
       # ggwave ships as source only, so this builds it with the runner's C++ compiler.
       - run: python -m pip install -e ".[binharic]" pytest
       # The sound tests importorskip ggwave; fail here instead of skipping them all.
-      - run: python -c "import ggwave, sounddevice; print('ggwave and sounddevice import')"
+      # Not sounddevice: on a runner with no audio host its import raises by design.
+      - run: python -c "import ggwave; print('ggwave imports')"
       - run: python -m pytest tests/test_binharic.py tests/test_binharic_sound.py -v -rs
