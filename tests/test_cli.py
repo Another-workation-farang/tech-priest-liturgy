@@ -99,3 +99,12 @@ def test_the_global_flags_are_offered_on_the_verbs_too():
     out = run_cli(["chant", "--help"])
     assert "--absolved" in out.stdout
     assert "--profane" in out.stdout
+
+
+def test_binharic_is_a_verb():
+    assert run_cli(["binharic", "--help"]).returncode == 0
+
+
+def test_binharic_slowly_alone_is_refused():
+    out = run_cli(["binharic", "--slowly"])
+    assert out.returncode == 1 and "--slowly means nothing" in out.stdout

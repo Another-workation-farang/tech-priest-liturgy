@@ -75,14 +75,15 @@ $ source .venv/bin/activate
 $ pip install -e .
 ```
 
-That installs the `liturgy` console script. Four optional extras exist and the
+That installs the `liturgy` console script. Five optional extras exist and the
 core needs none of them: `.[archetypes]` (mypy, for `augur --archetypes`),
-`.[trials]` (pytest, for `prove`), `.[anoint]` (Nuitka, for `anoint`) and
-`.[highlight]` (the Pygments lexer).
+`.[trials]` (pytest, for `prove`), `.[anoint]` (Nuitka, for `anoint`),
+`.[binharic]` (ggwave and sounddevice, for `binharic`) and `.[highlight]` (the
+Pygments lexer).
 
 ## `chant` and `commune`
 
-These two run litanies; the [eight tooling verbs](#augur-transcribe-forge-consecrate-sanctify-prove-purge-and-anoint)
+These two run litanies; the [nine tooling verbs](#augur-transcribe-forge-consecrate-sanctify-prove-purge-anoint-and-binharic)
 further down read, translate and tidy them. `chant <file.lit> [args...]`
 executes a Liturgy file the way
 `python file.py` executes a Python one: the file becomes `__main__`,
@@ -576,11 +577,11 @@ must be exactly `"0"`; `false`, empty, or anything else still counts as
 impious). Calling a rite by its proper name, `chant` or `commune`, never
 triggers a rebuke in the first place.
 
-## `augur`, `transcribe`, `forge`, `consecrate`, `sanctify`, `prove`, `purge` and `anoint`
+## `augur`, `transcribe`, `forge`, `consecrate`, `sanctify`, `prove`, `purge`, `anoint` and `binharic`
 
-Eight tooling verbs are built. They do not chant your litany; they read it,
-translate into it, compile it, render it as an executable or clean up after it.
-(`prove` runs only the trials you wrote to be run.)
+Nine tooling verbs are built. They do not chant your litany; they read it,
+translate into it, compile it, render it as an executable, speak it aloud or
+clean up after it. (`prove` runs only the trials you wrote to be run.)
 
 ### `augur`: read a litany for faults without chanting it
 
@@ -1211,6 +1212,84 @@ What to know before handing one on:
 Chapter XI of the [Liber Liturgiae](docs/LIBER-LITURGIAE.md) sets all of this
 down in full.
 
+### `binharic`: speak a litany aloud, and hear one
+
+`binharic` sends a litany through the air as bursts of machine tones. One
+machine speaks; a second in the same room listens and writes the litany back
+out, byte for byte. In the lore the cant is a broken STC, recovered from the
+pattern-archive and mended by the Magi. In fact it is
+[ggwave](https://github.com/ggerganov/ggwave) (Georgi Gerganov, MIT), which is
+not broken: the mend is ggwave's fastest mode played at twice its own speed.
+It is a gimmick, and slow, as the lore says Binharic is.
+
+```
+$ pip install 'liturgy[binharic]'
+```
+
+A `.lit` file is spoken, any other file is a recording to hear, and no file
+means listen on the microphone:
+
+```
+$ liturgy binharic hymn.lit
+++ SPEAKING hymn.lit IN BINHARIC ++
+   386 bytes in 3 bursts, about 8 s, through MacBook Pro Speakers
+   burst 1 of 3  10110001 00000000 00000011 01111000 11011010 ...
+   burst 2 of 3  10110001 00000001 00000011 01111111 11101010 ...
+   burst 3 of 3  10110001 00000010 00000011 10000110 11110001 ...
+++ hymn.lit IS SPOKEN ++
+```
+
+```
+$ liturgy binharic
+++ HEARKENING ON MacBook Pro Microphone ++
+   burst 1 of 3 heard (spoken)
+   burst 3 of 3 heard (spoken)
+   burst 2 of 3 heard (spoken slowly)
+++ hymn.lit IS HEARD: ./hymn.lit (715 bytes) ++
+```
+
+| Register | Asked for with | Tones | Each tone lasts | `hymn.lit` takes |
+|---|---|---|---|---|
+| spoken | (the default) | 3,750 to 12,750 Hz | 32 ms | about 8 s |
+| spoken slowly | `--slowly` | 1,875 to 6,375 Hz | 128 ms | about 28 s |
+
+The listener hears both registers at once, and a burst heard in either one
+counts, so a chant spoken quickly and then slowly completes from the pieces of
+both, as above, where the quick speaking lost burst 2 on purpose. `-o
+hymn.wav` writes the chant to a WAV instead of playing it, for a phone to play
+later; `liturgy binharic memo.m4a` hears a recording (anything but a 16-bit
+WAV needs `ffmpeg`).
+
+What is heard is treated as a stranger, because anyone in the room can speak:
+
+- It is written, never chanted or anointed. That is yours to do.
+- The name is used only if it is a plain `.lit` file name, with no path in it;
+  otherwise the litany is written as `heard.lit`.
+- Nothing is overwritten: an existing `-o` target is refused before listening,
+  and otherwise the litany goes to `hymn-2.lit`, `hymn-3.lit`, and so on.
+- A damaged litany is never written. The bursts are dropped with
+  `++ THE CHANT IS CORRUPTED ++`, and listening goes on.
+
+When nothing is heard, the cause is usually one of these, and the remedy for
+the first two is `--slowly`:
+
+- **A small speaker.** One phone's speaker fell away above about 13.5 kHz
+  (48 dB down at 18 kHz). The spoken register reaches 12.75 kHz; the slow one
+  stops at 6,375 Hz.
+- **Echo.** In a bare, hard room the spoken register's 32 ms tones smear;
+  the slow register's 128 ms tones survived every simulated room.
+- **The wrong output.** The command names the device it speaks through; if
+  that is a pair of earphones, change the system default.
+- **No microphone permission.** macOS hands a refused program perfect
+  silence, and the command warns when it hears nothing at all.
+
+Exit status is 0 when a litany was spoken, or heard and written, and 1
+otherwise. Only macOS has been run by hand, and only one Mac hearing its own
+speakers; a second laptop or a phone has not yet been tried. Linux and Windows
+pass `binharic`'s tests in GitHub Actions, under Python 3.12 and 3.14, with a
+litany spoken into a WAV and heard back from it; no speaker or microphone is
+there, so the air itself is unobserved on both.
+
 ## Syntax highlighting
 
 Two highlighters ship with the repository, one exact and one approximate.
@@ -1318,6 +1397,11 @@ no feature behind it, and was spent when one arrived. `forge` and `consecrate`
 were reserved the same way until features turned up for them, and `prove` and
 `sanctify` were each declined on their merits before being built on better
 terms.
+
+Spec VII adds a ninth verb outside Spec III's list, `binharic`, named when
+it was designed rather than reserved. What it designs and does not build is
+the phone page that would let a phone speak and hear the cant by itself;
+until then a phone takes part through its own recorder and player.
 
 Spec V reads whether a written archetype is *true*, by delegating to mypy and
 translating the diagnostics back: `augur --archetypes`, the third check and
