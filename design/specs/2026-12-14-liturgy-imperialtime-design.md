@@ -8,7 +8,7 @@ word, no new CLI verb.
 ## Purpose
 
 A tech-priest should be able to stamp the time the way the Imperium does:
-`0 951 026.M3` rather than `2026-12-14 19:30:00`. The author asks for it by
+`0 952 026.M3` rather than `2026-12-14 19:30:00`. The author asks for it by
 name, and nothing else in the program changes its dates.
 
 ## What the author writes
@@ -17,8 +17,8 @@ name, and nothing else in the program changes its dates.
 within datetime invoke imperialtime
 
 t = imperialtime.now()
-intone(t)              # 0 951 026.M3
-intone(f"{t}")         # 0 951 026.M3
+intone(t)              # 0 952 026.M3
+intone(f"{t}")         # 0 952 026.M3
 intone(t.isoformat())  # 2026-12-14T19:30:00.000000
 ```
 
