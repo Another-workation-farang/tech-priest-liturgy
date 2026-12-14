@@ -1072,7 +1072,7 @@ date. Everything else is the datetime's own: `repr`, `isoformat`,
 (`within datetime invoke imperialtime styled it`), and so does the mixed
 import above, which imports `datetime` for real and generates
 `imperialtime` beside it. The import may stand in any scope, and at the
-`commune` prompt.
+`commune` prompt; inside a rite it has the cost the limits below describe.
 
 The date is `C FFF YYY.MN`:
 
@@ -1081,7 +1081,7 @@ The date is `C FFF YYY.MN`:
   better claim.
 - **FFF**, the year fraction, is `floor(hours * 0.11407955)`, where hours
   run from midnight on 1 January and the constant is the lore's Makr
-  constant, 1000 / 8766. Minutes and seconds count as fractions of an hour.
+  constant, 1000 / (24 * 365.2422), a tropical year. Minutes and seconds count as fractions of an hour.
   It is zero-padded to three digits.
 - **YYY** is the year modulo 1000, running 001 to 000: there is no year
   zero, so the last year of a millennium is `000`.
@@ -1109,8 +1109,10 @@ The limits:
   `augur` cannot tell that form from the import (mypy reports both with
   the same text), so it does not flag it in advance.
 - It exists only in compiled Liturgy. A `.py` file cannot import it.
-- Each module that imports it gets its own class. Two of them are both
-  `datetime`s, but not the same type as each other.
+- Each import makes its own class. Two of them are both `datetime`s, but
+  not the same type as each other. An import inside a rite makes a new
+  class on every call: its instances are not picklable and are not the same
+  type as another call's. Put the import at module level to share one class.
 - Converting an existing plain datetime has no shortcut. Use
   `imperialtime.fromtimestamp(dt.timestamp(), dt.tzinfo)` or
   `imperialtime.combine(dt.date(), dt.time(), dt.tzinfo)`.

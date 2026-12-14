@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `within datetime invoke imperialtime` gives a `datetime` subclass whose `str()` is the Imperial date, e.g. `0 951 026.M3`.
+**Goal:** `within datetime invoke imperialtime` gives a `datetime` subclass whose `str()` is the Imperial date, e.g. `0 952 026.M3`.
 
 **Architecture:** `rewrite.ConstructPass` gains `visit_ImportFrom`: an import of `imperialtime` from `datetime` is replaced, on the import's own line, by the import minus that name plus a one-line generated class. `archetypes` drops mypy's one complaint about the import. Docs fan out to the five surfaces.
 

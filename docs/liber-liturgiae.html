@@ -1356,7 +1356,8 @@ own: <code>repr</code>, <code>isoformat</code>, <code>strftime</code>,
 (<code>within datetime invoke imperialtime styled it</code>), and so does the
 mixed import above, which imports <code>datetime</code> for real and
 generates <code>imperialtime</code> beside it. The import may stand in any
-scope, and at the <code>commune</code> prompt.</p>
+scope, and at the <code>commune</code> prompt; inside a rite it has the cost
+the limits below describe.</p>
 
 <p>The date is <code>C FFF YYY.MN</code>:</p>
 
@@ -1366,7 +1367,8 @@ scope, and at the <code>commune</code> prompt.</p>
   machine clock has no better claim.</li>
   <li><b>FFF</b>, the year fraction, is
   <code>floor(hours * 0.11407955)</code>, where hours run from midnight on
-  1 January and the constant is the lore's Makr constant, 1000 / 8766.
+  1 January and the constant is the lore's Makr constant,
+  1000 / (24 * 365.2422), a tropical year.
   Minutes and seconds count as fractions of an hour. It is zero-padded to
   three digits.</li>
   <li><b>YYY</b> is the year modulo 1000, running 001 to 000: there is no
@@ -1400,8 +1402,11 @@ formula (the sixth line).</p>
   does not flag it in advance.</li>
   <li>It exists only in compiled Liturgy. A <code>.py</code> file cannot
   import it.</li>
-  <li>Each module that imports it gets its own class. Two of them are both
-  <code>datetime</code>s, but not the same type as each other.</li>
+  <li>Each import makes its own class. Two of them are both
+  <code>datetime</code>s, but not the same type as each other. An import
+  inside a rite makes a new class on every call: its instances are not
+  picklable and are not the same type as another call's. Put the import at
+  module level to share one class.</li>
   <li>Converting an existing plain datetime has no shortcut. Use
   <code>imperialtime.fromtimestamp(dt.timestamp(), dt.tzinfo)</code> or
   <code>imperialtime.combine(dt.date(), dt.time(), dt.tzinfo)</code>.</li>

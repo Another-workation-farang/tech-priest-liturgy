@@ -19,7 +19,7 @@ within datetime invoke imperialtime
 t = imperialtime.now()
 intone(t)              # 0 952 026.M3
 intone(f"{t}")         # 0 952 026.M3
-intone(t.isoformat())  # 2026-12-14T19:30:00.000000
+intone(t.isoformat())  # 2026-12-14T19:30:00
 ```
 
 - `imperialtime` is a subclass of `datetime.datetime`. `str()`, and so
@@ -46,7 +46,7 @@ check and could not be read).
   claim, and `0` is the form every example shows.
 - **Year fraction:** `floor(hours_since_1_January_00:00 * 0.11407955)`,
   capped at 999, zero-padded to three digits. The constant is the lore's
-  "Makr constant", 1000 / 8766 (a 365.25-day year). Fractional hours count:
+  "Makr constant", 1000 / (24 x 365.2422), a tropical year. Fractional hours count:
   a datetime's minutes and seconds are part of the elapsed hours.
   - **Deviations from the lore, deliberately:** the lore's worked example
     multiplies 200 days by 24 for 18 July, when only 198 whole days have
@@ -106,6 +106,10 @@ diagnostic as construct noise, the way it already drops `__litany__`.
 
 - Each module that imports `imperialtime` gets its own class. Two of them
   are both `datetime`s, but not the same type as each other.
+  *(Correction, post-review: each import makes its own class, not each
+  module. An import inside a rite makes a new class on every call, so its
+  instances are not picklable and `type(stamp()) is type(stamp())` is
+  False. Put the import at module level to share one class.)*
 - Converting an existing plain datetime has no shortcut:
   `imperialtime.fromtimestamp(dt.timestamp(), dt.tzinfo)` or
   `imperialtime.combine(dt.date(), dt.time(), dt.tzinfo)`.
