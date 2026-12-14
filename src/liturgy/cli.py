@@ -77,6 +77,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_anoint.add_argument("file")
     p_anoint.add_argument("-o", "--out", dest="dest", default=None)
 
+    p_bin = verbs.add_parser("binharic", help="speak a litany in Binharic, or hear one")
+    _add_global_flags(p_bin, default=argparse.SUPPRESS)
+    p_bin.add_argument("file", nargs="?")
+    p_bin.add_argument("--slowly", action="store_true", help="speak in the slow register")
+    p_bin.add_argument("-o", "--out", dest="dest", default=None)
+
     p_forge = verbs.add_parser("forge", help="compile litanies to bytecode")
     _add_global_flags(p_forge, default=argparse.SUPPRESS)
     p_forge.add_argument("paths", nargs="*")
@@ -177,6 +183,11 @@ def main(argv: list[str] | None = None) -> int:
         from .tooling import anoint
 
         return anoint(args.file, args.dest)
+
+    if args.verb == "binharic":
+        from .binharic import binharic
+
+        return binharic(args.file, args.dest, slowly=args.slowly)
 
     if args.verb == "forge":
         from .tooling import forge

@@ -24,6 +24,9 @@ back to Python spellings, and compile as ordinary Python.
   it is the one module allowed to touch Pygments (the optional
   `[highlight]` extra), loaded only through the `pygments.lexers` entry
   point.
+  `binharic` is a leaf that imports nothing from Liturgy: it is the one
+  module allowed to touch ggwave and sounddevice (the optional `[binharic]`
+  extra), and imports them only inside its functions.
 - **`editors/vscode-liturgy/`**: the VS Code extension (TextMate grammar).
   Hand-written approximations of the transform's rules; `tests/test_grammar.py`
   holds its word lists to the lexicon, so extend the grammar whenever the
