@@ -278,7 +278,8 @@ STATEMENT'S OWN KEYWORDS ARE TOUCHED. THUS
 <p class="desc">THREE CONSTRUCTS PYTHON CANNOT EXPRESS, AND ONE MACRO FOR A THING IT SAYS AT
 LENGTH. EACH DESUGARS INTO SELF-CONTAINED
 GENERATED PYTHON: NOTHING IS IMPORTED FROM LITURGY AT RUNTIME. A FOURTH,
-<span class="lower amber">noospheric</span>, WAS CUT RATHER THAN BEND THAT RULE.</p>
+<span class="lower amber">noospheric</span>, WAS CUT RATHER THAN BEND THAT RULE. THE LAST
+ENTRY, <span class="lower amber">imperialtime</span>, IS AN IMPORT, NOT A CONSTRUCT.</p>
 
 <pre>
 <span class="dim">.. construct::</span> consecrated NAME: ARCHETYPE = VALUE
@@ -330,6 +331,21 @@ GENERATED PYTHON: NOTHING IS IMPORTED FROM LITURGY AT RUNTIME. A FOURTH,
                             introit:. SINGLE QUOTES, OTHER SPACING, A LONGER
                             CONDITION, A ONE-LINE BODY OR AN elif ARE LEFT
                             AS PYTHON.
+
+<span class="dim">.. directive::</span> within datetime invoke imperialtime
+   <span class="ok">NOT A CONSTRUCT AND NOT A RESERVED WORD: AN IMPORT THE COMPILER
+   PROVIDES. GENERATES A datetime.datetime SUBCLASS WHOSE str() IS THE
+   IMPERIAL DATE, C FFF YYY.MN, E.G. 0 952 026.M3. EVERYTHING ELSE ABOUT THE
+   DATETIME IS ITS OWN.</span>
+   <span class="dim">:departs from the lore:</span> REAL ELAPSED HOURS (THE LORE'S WORKED EXAMPLE
+                            RUNS TWO DAYS AHEAD), FRACTION CAPPED AT 999, AND
+                            000 AT NEW YEAR. SOURCE: WARHAMMER 40,000
+                            RULEBOOK, 5TH ED., P.127.
+   <span class="dim">:takes:</span> THE FROM-IMPORT FORM ONLY, IN .lit FILES ONLY. ONE CLASS PER
+           IMPORT: INSIDE A RITE, A NEW CLASS EVERY CALL, NOT PICKLABLE;
+           IMPORT AT MODULE LEVEL TO SHARE ONE. RESOLUTION IS ABOUT 8 HOURS 46 MINUTES.
+   <span class="alert">:limit:</span> datetime.imperialtime AFTER import datetime FAILS AT RUN TIME;
+             augur CANNOT TELL IT FROM THE IMPORT AND DOES NOT FLAG IT.
 </pre>
 
 <pre>

@@ -313,7 +313,7 @@ def parse_diagnostics(stdout: str) -> list[Diagnostic]:
 
 
 def _is_carrier_noise(diag: Diagnostic) -> bool:
-    """Is this mypy complaining about a construct carrier?
+    """Is this mypy complaining about a construct carrier, or about an import?
 
     `litany(...)` and `augur:` desugar through `__litany__` and `__augur__`,
     which exist only to be restructured by a later AST pass -- mypy sees the
@@ -321,7 +321,15 @@ def _is_carrier_noise(diag: Diagnostic) -> bool:
     `constructs.is_machine_name`, never written down here: a carrier added
     later must not leak because nobody remembered to type its name into this
     module.
+
+    `within datetime invoke imperialtime` is the same kind of thing: it
+    desugars to a `datetime` subclass during the AST pass, which runs after
+    mypy has read the file, so mypy reports `imperialtime` as missing from
+    `datetime`. That one message is matched exactly, code and text both, so a
+    different missing name under `datetime` still reaches the author.
     """
+    if diag.code == "attr-defined":
+        return diag.message == 'Module "datetime" has no attribute "imperialtime"'
     if diag.code != "name-defined":
         return False
     return any(is_machine_name(name) for name in _QUOTED.findall(diag.message))

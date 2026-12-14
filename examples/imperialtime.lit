@@ -1,0 +1,14 @@
+## The Imperium's reckoning
+## Chanted to stamp four fixed dates the way the Imperium does.
+
+within datetime invoke datetime, imperialtime
+
+introit:
+    a = imperialtime(2026, 12, 14, 19, 30)
+    intone(a)
+    intone(f"{a}")
+    intone(a.isoformat())
+    intone(imperialtime(2005, 7, 18, 16, 0))
+    intone(imperialtime(2000, 12, 31, 23, 59))
+    intone(imperialtime(2001, 1, 1))
+    intone(isinstance(a, datetime))

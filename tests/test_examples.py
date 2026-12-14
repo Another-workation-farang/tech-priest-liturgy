@@ -59,3 +59,21 @@ def test_both_examples_open_with_an_introit():
         text = (EXAMPLES / name).read_text()
         assert "\nintroit:\n" in text, name
         assert "__main__" not in text, name
+
+
+def test_imperialtime_example_runs():
+    out = subprocess.run(
+        [sys.executable, "-m", "liturgy", "chant",
+         str(EXAMPLES / "imperialtime.lit")],
+        capture_output=True, text=True,
+    )
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.splitlines() == [
+        "0 952 026.M3",
+        "0 952 026.M3",
+        "2026-12-14T19:30:00",
+        "0 543 005.M3",
+        "0 999 000.M2",
+        "0 000 001.M3",
+        "True",
+    ]

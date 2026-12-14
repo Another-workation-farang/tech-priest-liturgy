@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Liturgy: a superset of Python in the Machine Tongue</title>
-<meta name="description" content="Liturgy is a superset of Python whose surface syntax is Warhammer 40,000 tech-priest ritual language. Honest tracebacks, a real import hook, three constructs Python cannot express, and a macro for its entrance.">
+<meta name="description" content="Liturgy is a superset of Python whose surface syntax is Warhammer 40,000 tech-priest ritual language. Honest tracebacks, a real import hook, three constructs Python cannot express, a macro for its entrance, and the Imperial date.">
 <style>
   :root {
     --bg-color: #050A07;
@@ -244,7 +244,9 @@ DOWN WHY THERE CANNOT BE.</p>
 
 <p>THREE CONSTRUCTS PYTHON CANNOT EXPRESS, AND ONE MACRO FOR A THING IT SAYS
 AT LENGTH. EACH DESUGARS INTO SELF-CONTAINED
-GENERATED PYTHON: NOTHING IS IMPORTED FROM LITURGY AT RUNTIME.</p>
+GENERATED PYTHON: NOTHING IS IMPORTED FROM LITURGY AT RUNTIME. ONE
+IMPORT THE COMPILER PROVIDES, <span class="lower amber">imperialtime</span>,
+STAMPS A DATETIME AS THE IMPERIUM DOES: <span class="lower amber">0 952 026.M3</span>.</p>
 
 <pre>
 <span class="amber">consecrated</span> OMNISSIAH_PORT: int = 8080
@@ -262,6 +264,10 @@ GENERATED PYTHON: NOTHING IS IMPORTED FROM LITURGY AT RUNTIME.</p>
 <span class="amber">introit</span>:
 <span class="dim">   THE ENTRANCE: EXACTLY if __name__ == "__main__":. THE ONE LITURGY WORD
    THAT IS A MACRO AND NOT A SPELLING, AND SO TAKES NOTHING AT ALL.</span>
+
+<span class="amber">within</span> datetime <span class="amber">invoke</span> imperialtime
+<span class="dim">   NOT A WORD BUT AN IMPORT THE COMPILER PROVIDES: A datetime THAT PRINTS AS
+   0 952 026.M3. FROM-IMPORT, .lit FILES ONLY. EACH IMPORT MAKES ITS OWN CLASS.</span>
 </pre>
 </section>
 
