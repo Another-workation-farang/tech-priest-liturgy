@@ -244,6 +244,18 @@ def test_a_run_that_is_all_carrier_noise_is_an_honest_empty_list():
     assert interpret(OracleRun(stdout, "", 1), lines, smap) == []
 
 
+def test_the_imperialtime_import_is_noise():
+    lines, smap = mapping_of("within datetime invoke imperialtime\n")
+    stdout = 'p.py:1:1: error: Module "datetime" has no attribute "imperialtime"  [attr-defined]\n'
+    assert interpret(OracleRun(stdout, "", 1), lines, smap) == []
+
+
+def test_another_missing_datetime_name_is_kept():
+    lines, smap = mapping_of("within datetime invoke nonesuch\n")
+    stdout = 'p.py:1:1: error: Module "datetime" has no attribute "nonesuch"  [attr-defined]\n'
+    assert len(interpret(OracleRun(stdout, "", 1), lines, smap)) == 1
+
+
 # --- translation -----------------------------------------------------------
 #
 # Pure string work, so all of it runs with no mypy installed. Every message
