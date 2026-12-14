@@ -449,6 +449,44 @@ Python, which is always still Liturgy. `transcribe` writes it in the other
 direction, turning a main guard back into `introit:` when the Python spells
 that guard exactly.
 
+`imperialtime` is not a construct but an import the compiler provides: it
+adds no reserved word. `within datetime invoke imperialtime` generates a
+`datetime.datetime` subclass whose `str()` gives the Imperial date,
+`C FFF YYY.MN`, and leaves everything else about the datetime alone. Save
+this as `imperialtime.lit`:
+
+```
+within datetime invoke datetime, imperialtime
+
+introit:
+    a = imperialtime(2026, 12, 14, 19, 30)
+    intone(a)
+    intone(f"{a}")
+    intone(a.isoformat())
+    intone(imperialtime(2005, 7, 18, 16, 0))
+    intone(imperialtime(2000, 12, 31, 23, 59))
+    intone(imperialtime(2001, 1, 1))
+    intone(isinstance(a, datetime))
+```
+
+```
+$ liturgy chant imperialtime.lit
+0 952 026.M3
+0 952 026.M3
+2026-12-14T19:30:00
+0 543 005.M3
+0 999 000.M2
+0 000 001.M3
+True
+```
+
+The year fraction counts real elapsed hours, capped at 999, and follows its
+formula to `000` at New Year; the lore's own worked example runs about two
+days ahead, so the fourth line differs from it (543, not 549). Only the
+from-import is rewritten, and only in `.lit` files. Chapter X of the
+[Liber Liturgiae](docs/LIBER-LITURGIAE.md) has the format, the source and the
+limits.
+
 ## Declaring archetypes
 
 Python invites type hints and enforces nothing. Liturgy enforces them. Every

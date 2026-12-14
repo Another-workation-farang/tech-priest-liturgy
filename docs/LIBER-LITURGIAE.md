@@ -874,7 +874,8 @@ discovered later.
 *Three constructs the second spec adds, and one macro that came after them.
 Python has no word for any of the three: Liturgy needed new grammar, not new
 spelling, to say what they say. The fourth is the other way round: Python has
-the words, and says them at tedious length.*
+the words, and says them at tedious length. A last entry, `imperialtime`, is
+not a construct at all: it is an import the compiler provides.*
 
 Each is a compile-time transformation, not a call into some runtime library.
 A carrier pass rewrites the construct's header, in place, into ordinary
@@ -1019,6 +1020,105 @@ guard spelled any other way (single quotes, different spacing, a longer
 condition, a body on the same line, an `elif`) is left as Python, because
 Liturgy is a superset of Python and leaving it is always correct, whereas
 rewriting an author's quoting is not. Chapter XI sets the verb down.
+
+### imperialtime: the Imperium's reckoning
+
+```
+within datetime invoke imperialtime
+```
+
+*The Imperium does not keep the date as the Adeptus Terra's clerks of the
+old calendar do. It stamps a thing with a check number, a fraction of the
+year, the year, and the millennium: `0 952 026.M3`. A priest who wants his
+records dated so, and not as `2026-12-14 19:30:00`, asks for it by name.*
+
+This is the one entry in this chapter that is not a construct. It adds no
+reserved word and no grammar: `within datetime invoke imperialtime` is
+ordinary import syntax, and the compiler answers it by generating a class
+where the import stood. Nothing is imported from Liturgy to make it work.
+Save this as `imperialtime.lit`:
+
+```
+within datetime invoke datetime, imperialtime
+
+introit:
+    a = imperialtime(2026, 12, 14, 19, 30)
+    intone(a)
+    intone(f"{a}")
+    intone(a.isoformat())
+    intone(imperialtime(2005, 7, 18, 16, 0))
+    intone(imperialtime(2000, 12, 31, 23, 59))
+    intone(imperialtime(2001, 1, 1))
+    intone(isinstance(a, datetime))
+```
+
+```
+$ liturgy chant imperialtime.lit
+0 952 026.M3
+0 952 026.M3
+2026-12-14T19:30:00
+0 543 005.M3
+0 999 000.M2
+0 000 001.M3
+True
+```
+
+`imperialtime` is a subclass of `datetime.datetime`. Its `str()`, and so
+`intone`, and so an f-string with an empty format spec, give the Imperial
+date. Everything else is the datetime's own: `repr`, `isoformat`,
+`strftime`, `f"{a:%Y}"`, comparison and arithmetic, and `isinstance` against
+`datetime` holds. `now()`, `fromtimestamp()`, `+ timedelta`, `replace()` and
+`astimezone()` all return an `imperialtime`. An alias works
+(`within datetime invoke imperialtime styled it`), and so does the mixed
+import above, which imports `datetime` for real and generates
+`imperialtime` beside it. The import may stand in any scope, and at the
+`commune` prompt.
+
+The date is `C FFF YYY.MN`:
+
+- **C**, the check number, is always `0`. The lore uses it to say how far a
+  date can be trusted (0 for Terra, 9 for a guess); a machine clock has no
+  better claim.
+- **FFF**, the year fraction, is `floor(hours * 0.11407955)`, where hours
+  run from midnight on 1 January and the constant is the lore's Makr
+  constant, 1000 / 8766. Minutes and seconds count as fractions of an hour.
+  It is zero-padded to three digits.
+- **YYY** is the year modulo 1000, running 001 to 000: there is no year
+  zero, so the last year of a millennium is `000`.
+- **MN** is the millennium, `(year - 1) // 1000 + 1`: 2026 is `026.M3`, 2000
+  is `000.M2`, 2001 is `001.M3`.
+
+A timezone-aware datetime is formatted in its own wall-clock time; nothing
+is converted.
+
+The source is the Warhammer 40,000 Rulebook (5th edition), page 127, as the
+Fandom wiki's Imperial Dating System entry gives it. Liturgy departs from it
+in three places, deliberately. The lore's worked example multiplies 200 days
+by 24 for 18 July, when only 198 whole days have elapsed, so its fractions
+run about two days ahead: it gives 549 for 18 July 2005 at 16:00, where
+Liturgy gives 543 (the fourth line above). Liturgy counts real elapsed
+hours. The lore's formula exceeds 999 in the last hours of a leap year;
+Liturgy caps it at 999 (the fifth line). And the lore numbers the parts 001
+to 000, but its formula rounds down to 000 at New Year; Liturgy follows the
+formula (the sixth line).
+
+The limits:
+
+- Only the from-import is rewritten. `import datetime` followed by
+  `datetime.imperialtime` is the ordinary `AttributeError` at run time.
+  `augur` cannot tell that form from the import (mypy reports both with
+  the same text), so it does not flag it in advance.
+- It exists only in compiled Liturgy. A `.py` file cannot import it.
+- Each module that imports it gets its own class. Two of them are both
+  `datetime`s, but not the same type as each other.
+- Converting an existing plain datetime has no shortcut. Use
+  `imperialtime.fromtimestamp(dt.timestamp(), dt.tzinfo)` or
+  `imperialtime.combine(dt.date(), dt.time(), dt.tzinfo)`.
+- The resolution is one year-fraction part, about 8 hours 46 minutes. The
+  format has nothing finer.
+- It does not change how plain datetimes print, and so not how `logging`
+  stamps them: `datetime.datetime` is an immutable built-in type, and
+  nothing here can alter it process-wide.
 
 ---
 

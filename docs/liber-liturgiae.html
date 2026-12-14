@@ -1158,7 +1158,8 @@ than discovered later.</p>
 <p class="epigraph">Three constructs the second spec adds, and one macro that came after them.
 Python has no word for any of the three: Liturgy needed new grammar, not new
 spelling, to say what they say. The fourth is the other way round: Python has
-the words, and says them at tedious length.</p>
+the words, and says them at tedious length. A last entry, <code>imperialtime</code>, is
+not a construct at all: it is an import the compiler provides.</p>
 
 <p>Each is a compile-time transformation, not a call into some runtime
 library. A carrier pass rewrites the construct's header, in place, into
@@ -1305,6 +1306,111 @@ different spacing, a longer condition, a body on the same line, an
 <code>elif</code>) is left as Python, because Liturgy is a superset of
 Python and leaving it is always correct, whereas rewriting an author's
 quoting is not. Chapter XI sets the verb down.</p>
+
+<h3>imperialtime: the Imperium's reckoning</h3>
+
+<div class="code-block"><pre><span class="kw">within</span> datetime <span class="kw">invoke</span> imperialtime</pre></div>
+
+<p class="epigraph">The Imperium does not keep the date as the Adeptus Terra's clerks of the
+old calendar do. It stamps a thing with a check number, a fraction of the
+year, the year, and the millennium: <code>0 952 026.M3</code>. A priest who
+wants his records dated so, and not as <code>2026-12-14 19:30:00</code>, asks
+for it by name.</p>
+
+<p>This is the one entry in this chapter that is not a construct. It adds no
+reserved word and no grammar: <code>within datetime invoke imperialtime</code>
+is ordinary import syntax, and the compiler answers it by generating a class
+where the import stood. Nothing is imported from Liturgy to make it work.
+Save this as <code>imperialtime.lit</code>:</p>
+
+<div class="code-block"><pre><span class="kw">within</span> datetime <span class="kw">invoke</span> datetime, imperialtime
+
+<span class="kw">introit</span>:
+    a = imperialtime(2026, 12, 14, 19, 30)
+    <span class="kw">intone</span>(a)
+    <span class="kw">intone</span>(f"{a}")
+    <span class="kw">intone</span>(a.isoformat())
+    <span class="kw">intone</span>(imperialtime(2005, 7, 18, 16, 0))
+    <span class="kw">intone</span>(imperialtime(2000, 12, 31, 23, 59))
+    <span class="kw">intone</span>(imperialtime(2001, 1, 1))
+    <span class="kw">intone</span>(isinstance(a, datetime))</pre></div>
+
+<pre class="shell"><span class="prompt">$</span> liturgy chant imperialtime.lit
+0 952 026.M3
+0 952 026.M3
+2026-12-14T19:30:00
+0 543 005.M3
+0 999 000.M2
+0 000 001.M3
+True</pre>
+
+<p><code>imperialtime</code> is a subclass of <code>datetime.datetime</code>.
+Its <code>str()</code>, and so <code>intone</code>, and so an f-string with an
+empty format spec, give the Imperial date. Everything else is the datetime's
+own: <code>repr</code>, <code>isoformat</code>, <code>strftime</code>,
+<code>f"{a:%Y}"</code>, comparison and arithmetic, and
+<code>isinstance</code> against <code>datetime</code> holds.
+<code>now()</code>, <code>fromtimestamp()</code>, <code>+ timedelta</code>,
+<code>replace()</code> and <code>astimezone()</code> all return an
+<code>imperialtime</code>. An alias works
+(<code>within datetime invoke imperialtime styled it</code>), and so does the
+mixed import above, which imports <code>datetime</code> for real and
+generates <code>imperialtime</code> beside it. The import may stand in any
+scope, and at the <code>commune</code> prompt.</p>
+
+<p>The date is <code>C FFF YYY.MN</code>:</p>
+
+<ul>
+  <li><b>C</b>, the check number, is always <code>0</code>. The lore uses it
+  to say how far a date can be trusted (0 for Terra, 9 for a guess); a
+  machine clock has no better claim.</li>
+  <li><b>FFF</b>, the year fraction, is
+  <code>floor(hours * 0.11407955)</code>, where hours run from midnight on
+  1 January and the constant is the lore's Makr constant, 1000 / 8766.
+  Minutes and seconds count as fractions of an hour. It is zero-padded to
+  three digits.</li>
+  <li><b>YYY</b> is the year modulo 1000, running 001 to 000: there is no
+  year zero, so the last year of a millennium is <code>000</code>.</li>
+  <li><b>MN</b> is the millennium, <code>(year - 1) // 1000 + 1</code>: 2026
+  is <code>026.M3</code>, 2000 is <code>000.M2</code>, 2001 is
+  <code>001.M3</code>.</li>
+</ul>
+
+<p>A timezone-aware datetime is formatted in its own wall-clock time;
+nothing is converted.</p>
+
+<p>The source is the Warhammer 40,000 Rulebook (5th edition), page 127, as
+the Fandom wiki's Imperial Dating System entry gives it. Liturgy departs
+from it in three places, deliberately. The lore's worked example multiplies
+200 days by 24 for 18 July, when only 198 whole days have elapsed, so its
+fractions run about two days ahead: it gives 549 for 18 July 2005 at 16:00,
+where Liturgy gives 543 (the fourth line above). Liturgy counts real elapsed
+hours. The lore's formula exceeds 999 in the last hours of a leap year;
+Liturgy caps it at 999 (the fifth line). And the lore numbers the parts 001
+to 000, but its formula rounds down to 000 at New Year; Liturgy follows the
+formula (the sixth line).</p>
+
+<p>The limits:</p>
+
+<ul>
+  <li>Only the from-import is rewritten. <code>import datetime</code>
+  followed by <code>datetime.imperialtime</code> is the ordinary
+  <code>AttributeError</code> at run time. <code>augur</code> cannot tell
+  that form from the import (mypy reports both with the same text), so it
+  does not flag it in advance.</li>
+  <li>It exists only in compiled Liturgy. A <code>.py</code> file cannot
+  import it.</li>
+  <li>Each module that imports it gets its own class. Two of them are both
+  <code>datetime</code>s, but not the same type as each other.</li>
+  <li>Converting an existing plain datetime has no shortcut. Use
+  <code>imperialtime.fromtimestamp(dt.timestamp(), dt.tzinfo)</code> or
+  <code>imperialtime.combine(dt.date(), dt.time(), dt.tzinfo)</code>.</li>
+  <li>The resolution is one year-fraction part, about 8 hours 46 minutes.
+  The format has nothing finer.</li>
+  <li>It does not change how plain datetimes print, and so not how
+  <code>logging</code> stamps them: <code>datetime.datetime</code> is an
+  immutable built-in type, and nothing here can alter it process-wide.</li>
+</ul>
 </section>
 
 <section id="ch11">
