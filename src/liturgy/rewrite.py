@@ -28,6 +28,19 @@ _NO_NEGATIVE_REST = "a litany cannot rest for a negative span"
 _DEF_HEADER = re.compile(r"(?:async\s+)?def\s+")
 
 
+# `within datetime invoke imperialtime` binds a datetime subclass whose str()
+# is the Imperial date. One physical line, so every node it yields carries the
+# import's lineno; the hours-into-year product is floored by int() (never
+# negative). Subtracting same-tzinfo datetimes is wall-clock subtraction.
+_IMPERIALTIME = (
+    'class {name}(__import__("datetime").datetime): '
+    "__str__ = lambda s: '0 %03d %03d.M%d' % ("
+    "min(999, int((s - s.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0))"
+    ".total_seconds() / 3600 * 0.11407955)), "
+    "s.year % 1000, (s.year - 1) // 1000 + 1)"
+)
+
+
 class ConstructPass(ast.NodeTransformer):
     def __init__(
         self,
@@ -419,6 +432,21 @@ class ConstructPass(ast.NodeTransformer):
         self.generic_visit(node)
         self._exempt = outer
         return node
+
+    # -- imperialtime ----------------------------------------------------
+    def visit_ImportFrom(self, node):
+        if node.module != "datetime" or node.level != 0:
+            return node
+        mine = [a for a in node.names if a.name == "imperialtime"]
+        if not mine:
+            return node
+        node.names = [a for a in node.names if a.name != "imperialtime"]
+        pad = "\n" * (node.lineno - 1)  # parse on the import's own line
+        classes = [
+            ast.parse(pad + _IMPERIALTIME.format(name=a.asname or "imperialtime")).body[0]
+            for a in mine
+        ]
+        return ([node] if node.names else []) + classes
 
     # -- litany / augur --------------------------------------------------
     def visit_With(self, node):

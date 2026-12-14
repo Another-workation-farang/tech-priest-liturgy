@@ -174,3 +174,9 @@ def test_a_root_file_that_would_stage_as_the_hook_module_is_refused(codex, tmp_p
         assert ei.value.path == str(clash)
         assert ei.value.reason == "would overwrite the generated __liturgy_curse.py"
         clash.unlink()
+
+
+def test_imperialtime_maps_to_its_import_line():
+    text, lm = unction.render_litany("intone(1)\nwithin datetime invoke imperialtime\n", "m.lit")
+    gen = [i for i, l in enumerate(text.splitlines(), 1) if "imperialtime" in l]
+    assert gen and all(lm[i] == 2 for i in gen)
